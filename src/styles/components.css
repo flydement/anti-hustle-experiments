@@ -40,11 +40,13 @@
 .pager button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); }
 .pager span { color: var(--muted); font-size: 13px; }
 
-.stamp-wall { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.stamp-cell { display: grid; place-items: center; align-content: center; gap: 2px; aspect-ratio: 1; border: 1px dashed var(--line-strong); border-radius: 16px; color: var(--muted); background: var(--bg, transparent); font-family: var(--serif); }
-.stamp-cell small { font-family: var(--sans); font-size: 10px; letter-spacing: 0.04em; }
-.stamp-cell.is-done { border-style: solid; border-color: var(--ink); color: var(--ink); transform: rotate(-2deg); }
-.stamp-mark { font-size: 1.35rem; line-height: 1; }
+.stamp-wall { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.stamp-cell { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); text-align: left; }
+.stamp-cell small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.stamp-cell strong { display: block; font-size: 15px; line-height: 1.4; }
+.stamp-cell.is-done { background: var(--bg); }
+.stamp-copy { min-width: 0; }
+.stamp-mark { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border: 1.5px solid var(--ink); border-radius: 50%; color: var(--ink); font: 700 15px var(--serif); }
 
 .mood-picker { display: flex; flex-wrap: wrap; gap: 10px; }
 .mood-option { position: relative; }
