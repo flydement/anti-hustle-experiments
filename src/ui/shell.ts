@@ -4,7 +4,7 @@ const rooms = [
   { href: `${BASE}`, label: '今日', page: 'home', hint: '一件小事' },
   { href: `${BASE}experiments.html`, label: '馆藏', page: 'experiments', hint: '全部实验' },
   { href: `${BASE}journal.html`, label: '手账', page: 'journal', hint: '写下的话' },
-  { href: `${BASE}stamps.html`, label: '印章', page: 'stamps', hint: '三十天' },
+  { href: `${BASE}stamps.html`, label: '印章', page: 'stamps', hint: '按月按类' },
   { href: `${BASE}report.html`, label: '洞察', page: 'report', hint: '只看统计' },
 ];
 

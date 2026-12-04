@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
 import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
@@ -12,7 +12,7 @@ const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 const weekCount = stats.donePairs.filter(({ log }) => Date.parse(log.completedAt) >= weekAgo).length;
 
 document.getElementById('metric-grid')!.innerHTML = [
-  ['策展进度', `${stats.curatedDoneCount} / 30`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
+  ['策展进度', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
   ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
   ['最常见心情', stats.topMood?.label || '还没有', stats.topMood ? `${stats.topMoodCount} 次` : '盖章后出现'],
   ['近七天', `${weekCount} 件`, `累计 ${formatMinutes(stats.totalMinutes)}`],

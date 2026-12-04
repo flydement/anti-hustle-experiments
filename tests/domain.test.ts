@@ -18,17 +18,23 @@ const empty = (): LabState => ({
   todayPick: null,
 });
 
-test('curated library still contains 30 balanced experiments', () => {
-  assert.equal(CURATED_EXPERIMENTS.length, 30);
-  assert.equal(new Set(CURATED_EXPERIMENTS.map((exp) => exp.id)).size, 30);
+test('curated library covers twelve months and five categories', () => {
+  assert.equal(CURATED_EXPERIMENTS.length, 90);
+  assert.equal(new Set(CURATED_EXPERIMENTS.map((exp) => exp.id)).size, 90);
   assert.equal(new Set(CURATED_EXPERIMENTS.map((exp) => exp.category)).size, 5);
+  for (let month = 1; month <= 12; month += 1) {
+    const inMonth = CURATED_EXPERIMENTS.filter((exp) => exp.month === month);
+    assert.ok(inMonth.length >= 5, `month ${month} is thin`);
+    assert.equal(new Set(inMonth.map((exp) => exp.category)).size, 5, `month ${month} misses a category`);
+  }
 });
 
 test('filters by keyword, category, status and sorts pending first', () => {
   const state = empty();
   state.logs['exp-01'] = { completedAt: '2026-12-04T00:00:00Z', updatedAt: '2026-12-04T00:00:00Z', mood: 'calm', happiness: 9, note: '闻到橘子香' };
   assert.equal(filterExperiments(state, { q: '橘子', category: 'all', status: 'all', sort: 'default', view: 'grid' }).length, 1);
-  assert.equal(filterExperiments(state, { category: 'sensory', status: 'todo', q: '', sort: 'default', view: 'grid' }).length, 5);
+  const sensoryTodo = CURATED_EXPERIMENTS.filter((exp) => exp.category === 'sensory' && exp.id !== 'exp-01').length;
+  assert.equal(filterExperiments(state, { category: 'sensory', status: 'todo', q: '', sort: 'default', view: 'grid' }).length, sensoryTodo);
   const sorted = filterExperiments(state, { category: 'all', status: 'all', q: '', sort: 'todo', view: 'grid' });
   assert.notEqual(sorted[0].id, 'exp-01');
 });
