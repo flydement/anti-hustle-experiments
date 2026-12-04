@@ -90,7 +90,7 @@
             <div class="riso-progress-fill" id="hero-progress-fill"></div>
           </div>
 
-          <div class="stamp-wall-grid" id="hero-stamp-wall" role="list" aria-label="30天实验格子，点击打开对应实验">
+          <div class="stamp-wall-grid" id="hero-stamp-wall" role="group" aria-label="30天实验格子，点击打开对应实验">
             <!-- Populated by app.js -->
           </div>
           <p class="stamp-wall-hint">点击任意编号格子，直接翻开当天的实验田野手账。</p>
@@ -152,7 +152,7 @@
               <span class="sr-only">搜索实验标题或关键词</span>
               <input type="search" id="search-input" class="search-input" placeholder="检索实验关键词（如：橘子、云、早饭…）" autocomplete="off" />
             </label>
-            <span class="mono-code results-count" id="results-count">共 30 项</span>
+            <span class="mono-code results-count" id="results-count" role="status" aria-live="polite">共 30 项</span>
           </div>
         </div>
 
@@ -480,6 +480,38 @@
           <button type="submit" class="btn-primary-riso" id="btn-submit-custom">加入实验室目录</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Safe Backup Import Confirmation -->
+  <div class="modal-backdrop" id="import-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-describedby="import-summary" hidden>
+    <div class="modal-sheet modal-sheet-medium">
+      <div class="modal-header">
+        <div class="modal-header-meta">
+          <span class="mono-code modal-day-tag">RESTORE NOTEBOOK</span>
+          <span class="mono-code modal-duration-tag">安全恢复确认</span>
+        </div>
+        <button type="button" class="btn-icon-close" id="btn-close-import-modal" aria-label="关闭导入确认">✕</button>
+      </div>
+      <div class="import-confirm-body">
+        <h2 class="modal-exp-title" id="import-modal-title">恢复这份手账备份？</h2>
+        <p class="custom-form-intro" id="import-summary"></p>
+        <fieldset class="import-mode-fieldset">
+          <legend class="field-label">选择恢复方式</legend>
+          <label class="import-mode-option">
+            <input type="radio" name="import-mode" value="merge" checked />
+            <span><strong>合并到当前手账</strong><small>保留现有记录，适合日常备份恢复。</small></span>
+          </label>
+          <label class="import-mode-option">
+            <input type="radio" name="import-mode" value="replace" id="import-mode-replace" />
+            <span><strong>替换当前手账</strong><small>清空当前记录并载入备份，请谨慎选择。</small></span>
+          </label>
+        </fieldset>
+        <div class="custom-form-actions">
+          <button type="button" class="btn-secondary-ink" id="btn-cancel-import">取消</button>
+          <button type="button" class="btn-primary-riso" id="btn-confirm-import">确认恢复</button>
+        </div>
+      </div>
     </div>
   </div>
 

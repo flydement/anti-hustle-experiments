@@ -5,6 +5,7 @@ import {
   MANIFESTOS,
   MOOD_STAMPS,
 } from './experiments.js';
+import { normalizeBackup } from './state-utils.js';
 
 const STORAGE_KEY = 'anti_hustle_lab_v1';
 
@@ -55,6 +56,10 @@ const state = {
   customUselessness: 4,
   pendingConfirmAction: null,
   pendingConfirmTimer: null,
+  pendingImport: null,
+  drawAnimationTimer: null,
+  drawOpenTimer: null,
+  posterRenderTimer: null,
   lastFocusedBeforeModal: null,
 };
 
@@ -161,6 +166,14 @@ const dom = {
   customWhyInput: document.getElementById('custom-why-input'),
   customPromptInput: document.getElementById('custom-prompt-input'),
 
+  // Import confirmation
+  importConfirmModal: document.getElementById('import-confirm-modal'),
+  btnCloseImportModal: document.getElementById('btn-close-import-modal'),
+  btnCancelImport: document.getElementById('btn-cancel-import'),
+  btnConfirmImport: document.getElementById('btn-confirm-import'),
+  importSummary: document.getElementById('import-summary'),
+  importReplaceRadio: document.getElementById('import-mode-replace'),
+
   // Toast
   toastRegion: document.getElementById('toast-region'),
 };
@@ -173,18 +186,10 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') {
-      if (parsed.logs && typeof parsed.logs === 'object') {
-        state.logs = parsed.logs;
-      }
-      if (Array.isArray(parsed.customExperiments)) {
-        state.customExperiments = parsed.customExperiments.filter(isValidCustomExperiment);
-      }
-      if (parsed.prefs && typeof parsed.prefs === 'object') {
-        state.prefs = { ...state.prefs, ...parsed.prefs };
-      }
-    }
+    const normalized = normalizeBackup(JSON.parse(raw));
+    state.logs = normalized.logs;
+    state.customExperiments = normalized.customExperiments;
+    state.prefs = normalized.prefs;
   } catch (err) {
     console.warn('Failed to parse localStorage state:', err);
   }
@@ -204,20 +209,6 @@ function saveState() {
     console.warn('Failed to save localStorage state:', err);
     showToast('本地存储空间不足，建议先导出 JSON 备份。', 'error');
   }
-}
-
-function isValidCustomExperiment(item) {
-  return (
-    item &&
-    typeof item === 'object' &&
-    typeof item.id === 'string' &&
-    typeof item.title === 'string' &&
-    item.title.trim().length > 0 &&
-    typeof item.category === 'string' &&
-    Boolean(CATEGORIES[item.category]) &&
-    Array.isArray(item.steps) &&
-    item.steps.length > 0
-  );
 }
 
 function getAllExperiments() {
@@ -299,6 +290,54 @@ function showToast(message, variant = 'success') {
     toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
     window.setTimeout(() => toast.remove(), 220);
   }, 3200);
+}
+
+function isModalOpen() {
+  return [dom.experimentModal, dom.customExpModal, dom.importConfirmModal].some((modal) => !modal.hidden);
+}
+
+function setPageInactive(inactive) {
+  document.querySelectorAll('body > header, body > main, body > footer').forEach((element) => {
+    element.inert = inactive;
+  });
+}
+
+function showModal(modal, focusTarget) {
+  setPageInactive(true);
+  document.body.classList.add('modal-open');
+  modal.hidden = false;
+  if (focusTarget) focusTarget.focus();
+}
+
+function hideModal(modal) {
+  modal.hidden = true;
+  if (isModalOpen()) return;
+  setPageInactive(false);
+  document.body.classList.remove('modal-open');
+  if (state.lastFocusedBeforeModal && typeof state.lastFocusedBeforeModal.focus === 'function') {
+    state.lastFocusedBeforeModal.focus();
+  }
+  state.lastFocusedBeforeModal = null;
+}
+
+function trapModalFocus(event) {
+  if (event.key !== 'Tab') return;
+  const modal = [dom.experimentModal, dom.customExpModal, dom.importConfirmModal].find((item) => !item.hidden);
+  if (!modal) return;
+
+  const focusable = [...modal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+    .filter((element) => !element.closest('[hidden]') && window.getComputedStyle(element).display !== 'none');
+  if (focusable.length === 0) return;
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 /* ==========================================================================
@@ -388,7 +427,6 @@ function renderHeroAndStampWall(stats) {
     cell.type = 'button';
     cell.className = log ? 'stamp-cell is-done' : 'stamp-cell';
     cell.id = `stamp-wall-day-${String(exp.day).padStart(2, '0')}`;
-    cell.setAttribute('role', 'listitem');
 
     const dayStr = String(exp.day).padStart(2, '0');
     if (log) {
@@ -1111,8 +1149,19 @@ function downloadPosterPng() {
    Random Draw Feature (Interactive Shuffle + Locate & Open)
    ========================================================================== */
 
+function cancelPendingDraw() {
+  window.clearTimeout(state.drawAnimationTimer);
+  window.clearTimeout(state.drawOpenTimer);
+  state.drawAnimationTimer = null;
+  state.drawOpenTimer = null;
+  state.isDrawing = false;
+  dom.drawTicket.classList.remove('is-shuffling');
+  dom.btnDrawOpen.disabled = true;
+}
+
 function startRandomDraw() {
   if (state.isDrawing) return;
+  cancelPendingDraw();
 
   const all = getAllExperiments();
   const uncompleted = all.filter((exp) => !state.logs[exp.id]);
@@ -1169,8 +1218,11 @@ function startRandomDraw() {
     }
 
     // Open the Field Notebook modal directly after a short beat to savor the reveal
-    window.setTimeout(() => {
-      openExperimentModal(chosen.id);
+    state.drawOpenTimer = window.setTimeout(() => {
+      state.drawOpenTimer = null;
+      if (state.drawnExpId === chosen.id && !dom.drawStage.hidden) {
+        openExperimentModal(chosen.id);
+      }
     }, prefersReduced ? 80 : 480);
   };
 
@@ -1192,7 +1244,7 @@ function startRandomDraw() {
     dom.drawResultMeta.textContent = `${(CATEGORIES[sample.category] || CATEGORIES.poetic).name} · ${sample.duration}`;
     tick += 1;
     if (tick < totalTicks) {
-      window.setTimeout(runTick, stepDelay(tick));
+      state.drawAnimationTimer = window.setTimeout(runTick, stepDelay(tick));
     } else {
       finalizeDraw();
     }
@@ -1313,19 +1365,13 @@ function openExperimentModal(expId) {
   dom.btnUnstamp.hidden = !existingLog;
   dom.btnDeleteCustom.hidden = !exp.isCustom;
 
-  dom.experimentModal.hidden = false;
-  document.body.classList.add('modal-open');
-  dom.btnCloseExpModal.focus();
+  showModal(dom.experimentModal, dom.btnCloseExpModal);
 }
 
 function closeExperimentModal() {
   clearPendingConfirm();
-  dom.experimentModal.hidden = true;
-  document.body.classList.remove('modal-open');
   state.activeExpId = null;
-  if (state.lastFocusedBeforeModal && typeof state.lastFocusedBeforeModal.focus === 'function') {
-    state.lastFocusedBeforeModal.focus();
-  }
+  hideModal(dom.experimentModal);
 }
 
 function handleStampSubmit(e) {
@@ -1423,9 +1469,23 @@ function renderCustomUselessnessPicker() {
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', String(i === state.customUselessness));
     btn.textContent = `${'★'.repeat(i)} ${i}星`;
+    btn.tabIndex = i === state.customUselessness ? 0 : -1;
     btn.addEventListener('click', () => {
       state.customUselessness = i;
       renderCustomUselessnessPicker();
+      document.getElementById(`custom-star-${i}`).focus();
+    });
+    btn.addEventListener('keydown', (event) => {
+      const direction = ['ArrowRight', 'ArrowDown'].includes(event.key)
+        ? 1
+        : ['ArrowLeft', 'ArrowUp'].includes(event.key)
+        ? -1
+        : 0;
+      if (!direction) return;
+      event.preventDefault();
+      state.customUselessness = ((i - 1 + direction + 5) % 5) + 1;
+      renderCustomUselessnessPicker();
+      document.getElementById(`custom-star-${state.customUselessness}`).focus();
     });
     frag.appendChild(btn);
   }
@@ -1438,17 +1498,11 @@ function openCustomModal() {
   dom.customExpForm.reset();
   state.customUselessness = 4;
   renderCustomUselessnessPicker();
-  dom.customExpModal.hidden = false;
-  document.body.classList.add('modal-open');
-  dom.customTitleInput.focus();
+  showModal(dom.customExpModal, dom.customTitleInput);
 }
 
 function closeCustomModal() {
-  dom.customExpModal.hidden = true;
-  document.body.classList.remove('modal-open');
-  if (state.lastFocusedBeforeModal && typeof state.lastFocusedBeforeModal.focus === 'function') {
-    state.lastFocusedBeforeModal.focus();
-  }
+  hideModal(dom.customExpModal);
 }
 
 function handleCustomExpSubmit(e) {
@@ -1541,58 +1595,48 @@ function handleImportJsonFile(e) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const parsed = JSON.parse(String(reader.result || ''));
-      if (!parsed || typeof parsed !== 'object') {
-        throw new Error('Invalid JSON root');
-      }
-      if (!parsed.logs && !parsed.customExperiments) {
-        throw new Error('Missing expected backup fields');
-      }
-
-      const validLogs = {};
-      if (parsed.logs && typeof parsed.logs === 'object') {
-        for (const [expId, entry] of Object.entries(parsed.logs)) {
-          if (entry && typeof entry === 'object' && typeof entry.mood === 'string') {
-            validLogs[expId] = {
-              completedAt: entry.completedAt || new Date().toISOString(),
-              updatedAt: entry.updatedAt || entry.completedAt || new Date().toISOString(),
-              mood: MOOD_MAP[entry.mood] ? entry.mood : MOOD_STAMPS[0].id,
-              happiness: Math.max(1, Math.min(10, Number(entry.happiness) || 8)),
-              note: typeof entry.note === 'string' ? entry.note.slice(0, 500) : '',
-            };
-          }
-        }
-      }
-
-      const validCustoms = Array.isArray(parsed.customExperiments)
-        ? parsed.customExperiments.filter(isValidCustomExperiment).map((item, idx) => ({
-            ...item,
-            isCustom: true,
-            customIndex: Number(item.customIndex) || idx + 1,
-            uselessness: Math.max(1, Math.min(5, Number(item.uselessness) || 4)),
-            why: item.why || '自创反效率小实验。',
-            prompt: item.prompt || '此刻的感觉如何？',
-          }))
-        : [];
-
-      state.logs = validLogs;
-      state.customExperiments = validCustoms;
-      if (parsed.prefs && typeof parsed.prefs === 'object') {
-        state.prefs = { ...state.prefs, ...parsed.prefs };
-      }
-
-      saveState();
-      syncPosterControlsFromPrefs();
-      renderAll();
-      showToast(
-        `手账已成功恢复！共载入 ${Object.keys(validLogs).length} 条打卡印章与 ${validCustoms.length} 项自创实验。`
-      );
+      const normalized = normalizeBackup(JSON.parse(String(reader.result || '')));
+      state.pendingImport = normalized;
+      const logCount = Object.keys(normalized.logs).length;
+      dom.importSummary.textContent = `检测到 ${logCount} 条打卡印章与 ${normalized.customExperiments.length} 项自创实验。合并会保留现有数据，同编号记录以备份为准；替换会覆盖当前手账。`;
+      dom.importReplaceRadio.checked = false;
+      state.lastFocusedBeforeModal = document.activeElement;
+      showModal(dom.importConfirmModal, dom.btnCloseImportModal);
     } catch (err) {
       console.error('Import JSON failed:', err);
       showToast('导入失败：文件不是有效的无用快乐实验室 JSON 备份。', 'error');
     }
   };
+  reader.onerror = () => showToast('读取备份文件失败，请重试。', 'error');
   reader.readAsText(file, 'utf-8');
+}
+
+function closeImportModal() {
+  state.pendingImport = null;
+  hideModal(dom.importConfirmModal);
+}
+
+function confirmImport() {
+  const incoming = state.pendingImport;
+  if (!incoming) return;
+
+  if (dom.importReplaceRadio.checked) {
+    state.logs = incoming.logs;
+    state.customExperiments = incoming.customExperiments;
+    state.prefs = incoming.prefs;
+  } else {
+    state.logs = { ...state.logs, ...incoming.logs };
+    const customById = new Map(state.customExperiments.map((item) => [item.id, item]));
+    incoming.customExperiments.forEach((item) => customById.set(item.id, item));
+    state.customExperiments = [...customById.values()];
+    state.prefs = { ...state.prefs, ...incoming.prefs };
+  }
+
+  saveState();
+  closeImportModal();
+  syncPosterControlsFromPrefs();
+  renderAll();
+  showToast('手账备份已恢复，印章墙和松弛报告已同步更新。');
 }
 
 /* ==========================================================================
@@ -1647,6 +1691,14 @@ function renderAll() {
   renderReport(stats);
 }
 
+function schedulePosterRender() {
+  window.clearTimeout(state.posterRenderTimer);
+  state.posterRenderTimer = window.setTimeout(() => {
+    state.posterRenderTimer = null;
+    renderPosterCanvas();
+  }, 120);
+}
+
 function bindEvents() {
   // Random draw buttons
   dom.btnDrawRandom.addEventListener('click', startRandomDraw);
@@ -1655,6 +1707,7 @@ function bindEvents() {
     if (state.drawnExpId) openExperimentModal(state.drawnExpId);
   });
   dom.btnDrawClose.addEventListener('click', () => {
+    cancelPendingDraw();
     dom.drawStage.hidden = true;
   });
 
@@ -1712,22 +1765,32 @@ function bindEvents() {
     if (e.target === dom.customExpModal) closeCustomModal();
   });
   document.addEventListener('keydown', (e) => {
+    trapModalFocus(e);
     if (e.key !== 'Escape') return;
     if (!dom.experimentModal.hidden) closeExperimentModal();
     else if (!dom.customExpModal.hidden) closeCustomModal();
+    else if (!dom.importConfirmModal.hidden) closeImportModal();
+  });
+
+  // Safe backup restore events
+  dom.btnCloseImportModal.addEventListener('click', closeImportModal);
+  dom.btnCancelImport.addEventListener('click', closeImportModal);
+  dom.btnConfirmImport.addEventListener('click', confirmImport);
+  dom.importConfirmModal.addEventListener('click', (e) => {
+    if (e.target === dom.importConfirmModal) closeImportModal();
   });
 
   // Poster Studio controls
   dom.posterAuthorInput.addEventListener('input', (e) => {
     state.prefs.author = e.target.value;
     saveState();
-    renderPosterCanvas();
+    schedulePosterRender();
   });
 
   dom.posterNoteSelect.addEventListener('change', (e) => {
     state.prefs.selectedNoteExpId = e.target.value;
     saveState();
-    renderPosterCanvas();
+    schedulePosterRender();
   });
 
   dom.posterManifestoSelect.addEventListener('change', (e) => {
@@ -1735,13 +1798,13 @@ function bindEvents() {
     state.prefs.manifestoIndex = val === 'custom' ? 'custom' : Number(val);
     dom.customManifestoWrap.hidden = val !== 'custom';
     saveState();
-    renderPosterCanvas();
+    schedulePosterRender();
   });
 
   dom.posterManifestoCustom.addEventListener('input', (e) => {
     state.prefs.customManifesto = e.target.value;
     saveState();
-    renderPosterCanvas();
+    schedulePosterRender();
   });
 
   dom.btnRefreshPoster.addEventListener('click', () => {
