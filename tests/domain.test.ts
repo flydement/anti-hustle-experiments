@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
+import { daysInMonth, shiftMonth } from '../src/domain/format';
 import { filterExperiments } from '../src/domain/experiments';
 import { paginate } from '../src/domain/paging';
 import { computeStats } from '../src/domain/stats';
@@ -27,6 +28,16 @@ test('curated library covers twelve months and five categories', () => {
     assert.ok(inMonth.length >= 5, `month ${month} is thin`);
     assert.equal(new Set(inMonth.map((exp) => exp.category)).size, 5, `month ${month} misses a category`);
   }
+});
+
+test('calendar months follow the real length, including leap days', () => {
+  assert.equal(daysInMonth(2024, 2), 29);
+  assert.equal(daysInMonth(2025, 2), 28);
+  assert.equal(daysInMonth(1900, 2), 28);
+  assert.equal(daysInMonth(2000, 2), 29);
+  assert.equal(daysInMonth(2026, 12), 31);
+  assert.deepEqual(shiftMonth(2026, 1, -1), { year: 2025, month: 12 });
+  assert.deepEqual(shiftMonth(2026, 12, 1), { year: 2027, month: 1 });
 });
 
 test('filters by keyword, category, status and sorts pending first', () => {
