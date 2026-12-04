@@ -33,12 +33,13 @@ document.getElementById('stamp-copy')!.textContent = total
   ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。`
   : '还没有印章。做完一件小事，对应的日子就会亮起来。';
 
-const params = new URLSearchParams(location.search);
 const today = new Date();
+const params = new URLSearchParams(location.search);
 const requestedYear = Number(params.get('year'));
 const requestedMonth = Number(params.get('month'));
-let year = Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : today.getFullYear();
-let month = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : today.getMonth() + 1;
+const hasRequest = params.has('year') || params.has('month');
+let year = hasRequest && Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : today.getFullYear();
+let month = hasRequest && Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : today.getMonth() + 1;
 
 function mondayOffset(targetYear: number, targetMonth: number): number {
   const sundayFirst = new Date(targetYear, targetMonth - 1, 1).getDay();
