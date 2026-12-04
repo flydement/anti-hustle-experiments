@@ -92,7 +92,7 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   const metricItems = [
     ['已完成实验', `${stats.curatedDoneCount} / 30`, `虚度 ${formatMinutes(stats.totalMinutes)}`],
     ['平均快乐指数', stats.totalDone ? `${stats.avgHappiness.toFixed(1)} / 10` : '— / 10', '每一次真实打分'],
-    ['高频情绪印章', stats.topMood?.label || '待盖章', stats.topMood ? `出现 ${stats.topMoodCount} 次` : '五种情绪待解锁'],
+    ['高频情绪印章', stats.topMood?.label || '待盖章', stats.topMood ? `出现 ${stats.topMoodCount} 次` : '十种心情待解锁'],
   ];
   metricItems.forEach(([label, value, sub], index) => {
     const cx = X + colW * index + 20;

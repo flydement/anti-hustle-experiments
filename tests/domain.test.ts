@@ -68,6 +68,14 @@ test('backup parser validates app identity and structure', () => {
   assert.equal(state.todayPick, null);
 });
 
+test('catalog can isolate self-made experiments', () => {
+  const state = empty();
+  state.customExperiments.push({ id: 'custom-1', isCustom: true, customIndex: 1, title: '窗边看云', category: 'poetic', duration: '5 分钟', uselessness: 5, steps: ['抬头'], why: '', prompt: '' });
+  const listed = filterExperiments(state, { status: 'custom', category: 'all', q: '', sort: 'default', view: 'grid' });
+  assert.deepEqual(listed.map((exp) => exp.id), ['custom-1']);
+  assert.equal(filterExperiments(state, { status: 'custom', category: 'sensory', q: '', sort: 'default', view: 'grid' }).length, 0);
+});
+
 test('saved filter, pagination and today pick stay inside pure helpers', () => {
   const state = empty();
   state.savedIds = ['exp-05'];

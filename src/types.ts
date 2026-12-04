@@ -1,5 +1,5 @@
 export type CategoryId = 'sensory' | 'creation' | 'slow' | 'connection' | 'poetic';
-export type MoodId = 'relaxed' | 'giggle' | 'wonder' | 'calm' | 'healed';
+export type MoodId = 'relaxed' | 'giggle' | 'wonder' | 'calm' | 'healed' | 'daze' | 'bright' | 'tender' | 'settled' | 'idle';
 export type Duration = '5 分钟' | '15 分钟' | '半小时' | '随时';
 
 export interface Category {
