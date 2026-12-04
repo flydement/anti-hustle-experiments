@@ -34,13 +34,6 @@
   body { padding-bottom: 72px; }
 }
 
-@media (max-width: 720px) {
-  .cal-sheet { padding: 14px; }
-  .cal-week, .cal-grid { gap: 6px; }
-  .day-cell, .day-cell small { font-size: 14px; }
-  .month-switch { gap: 12px; }
-}
-
 @media (max-width: 640px) {
   .filter-top { grid-template-columns: 1fr; }
   .mood-bar-row { grid-template-columns: 72px 1fr; }
