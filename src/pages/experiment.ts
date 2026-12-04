@@ -1,112 +1,175 @@
 import '../styles/main.css';
 import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
-import { findExperiment } from '../domain/experiments';
+import { findExperiment, isSaved, neighbors, removeCustomExperiment, setStepChecks, toggleSaved } from '../domain/experiments';
 import { escapeHtml, formatDate, specimenCode, stars } from '../domain/format';
-import { loadState, saveState } from '../state/store';
+import { saveState } from '../state/store';
 import { moodOptions } from '../ui/components';
-import { renderShell, toast } from '../ui/shell';
+import { boot } from '../ui/boot';
+import { confirmAction } from '../ui/modal';
+import { toast } from '../ui/shell';
+import type { Experiment, LogEntry, MoodId } from '../types';
 
-renderShell();
-const loaded = loadState();
+const loaded = boot();
 const state = loaded.state;
-if (loaded.warning) toast(loaded.warning, 'error');
-
 const root = document.getElementById('experiment-root')!;
+const base = import.meta.env.BASE_URL;
 const id = new URLSearchParams(location.search).get('id');
 const exp = findExperiment(state, id);
+
 if (!exp) {
-  root.innerHTML = `<div class="empty-state"><span class="empty-icon">❖</span><h3>没有找到这本手账</h3><p>实验编号可能已失效，或对应自创实验已被删除。</p><a class="btn btn-primary" href="experiments.html">返回实验目录</a></div>`;
+  root.innerHTML = `<div class="empty-state"><h3>没有找到这件实验</h3><p>编号可能失效，或对应的自创实验已经删掉。</p><a class="btn btn-primary" href="${base}experiments.html">返回馆藏</a></div>`;
 } else {
-  const category = CATEGORIES[exp.category];
-  const log = state.logs[exp.id];
+  document.title = `${exp.title} · 无用快乐实验室`;
+  render(exp);
+}
+
+function render(active: Experiment): void {
+  const category = CATEGORIES[active.category];
+  const log = state.logs[active.id];
+  const checked = new Set(state.checks[active.id] ?? []);
+  const saved = isSaved(state, active.id);
+  const beside = neighbors(state, active.id);
   root.innerHTML = `
     <div class="experiment-layout">
-      <article class="experiment-guide">
-        <div class="experiment-meta"><span class="tag">${specimenCode(exp)}</span><span class="tag">${category.glyph} ${category.name}</span><span class="tag">${exp.duration}</span>${log ? '<span class="tag">已完成</span>' : ''}</div>
-        <h1>${escapeHtml(exp.title)}</h1>
-        <div class="uselessness"><span>无用指数</span><span aria-hidden="true">${stars(exp.uselessness)}</span><span>${exp.uselessness} / 5</span></div>
-        <ol class="steps">${exp.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
-        <aside class="callout"><span>WHY DO THIS · 反效率小注释</span><p>${escapeHtml(exp.why)}</p></aside>
-        <aside class="callout"><span>GENTLE PROMPT · 温柔观察提问</span><p>${escapeHtml(exp.prompt)}</p></aside>
+      <article class="experiment-guide" style="--accent:${category.color}">
+        <div class="experiment-meta"><span class="tag">${specimenCode(active)}</span><span class="tag">${category.glyph} ${category.name}</span><span class="tag">${escapeHtml(active.duration)}</span>${log ? '<span class="tag">已盖章</span>' : ''}</div>
+        <h1>${escapeHtml(active.title)}</h1>
+        <div class="uselessness"><span>无用指数</span><span aria-hidden="true">${stars(active.uselessness)}</span><span>${active.uselessness} / 5</span></div>
+        <ol class="steps" id="steps">${active.steps.map((step, index) => `<li class="${checked.has(index) ? 'is-checked' : ''}"><label><input type="checkbox" data-step="${index}" ${checked.has(index) ? 'checked' : ''} /><span>${escapeHtml(step)}</span></label></li>`).join('')}</ol>
+        <p class="step-progress" id="step-progress">已点过 ${checked.size} / ${active.steps.length} 步。不用做完也可以盖章。</p>
+        <aside class="callout"><span>为什么要做</span><p>${escapeHtml(active.why)}</p></aside>
+        <aside class="callout"><span>写手账时可以想</span><p>${escapeHtml(active.prompt)}</p></aside>
+        <div class="row-actions">
+          <button class="btn btn-secondary btn-sm" id="save-toggle" type="button" aria-pressed="${saved}">${saved ? '已在想做' : '先放进想做'}</button>
+          ${active.isCustom ? `<a class="btn btn-secondary btn-sm" href="${base}new.html?id=${encodeURIComponent(active.id)}">修改实验</a>` : ''}
+        </div>
+        <nav class="neighbors" aria-label="相邻实验">
+          ${beside.prev ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.prev.id)}"><span>上一件</span><strong>${escapeHtml(beside.prev.title)}</strong></a>` : '<span>已经是第一件</span>'}
+          ${beside.next ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.next.id)}"><span>下一件</span><strong>${escapeHtml(beside.next.title)}</strong></a>` : '<span>已经是最后一件</span>'}
+        </nav>
       </article>
       <form class="notebook" id="notebook-form" novalidate>
-        <h2>实验田野手账</h2>
-        <p>写给自己的真实碎片，不必工整。</p>
-        <div class="saved-seal ${log ? 'is-visible' : ''}" id="saved-seal"><b>${log ? MOOD_STAMPS.find((mood) => mood.id === log.mood)?.mark : '✓'}</b><div><strong>这枚印章已盖下</strong><br /><span id="seal-meta">${log ? `${formatDate(log.completedAt)} · ${log.happiness}/10` : ''}</span></div></div>
-        <div class="field"><label for="note">田野笔记（选填）</label><textarea class="textarea" id="note" rows="5" maxlength="500" placeholder="${escapeHtml(exp.prompt)}">${escapeHtml(log?.note || '')}</textarea><div class="field-hint"><span id="char-count">${log?.note.length || 0}</span> / 500</div></div>
-        <fieldset class="fieldset"><legend>选择一枚当下心情印章</legend><div class="mood-picker">${moodOptions(log?.mood || MOOD_STAMPS[0].id)}</div></fieldset>
-        <div class="field"><label for="happiness">这次有多快乐 (1–10)</label><div class="range-row"><input id="happiness" type="range" min="1" max="10" value="${log?.happiness || 8}" /><output id="happiness-output" for="happiness">${log?.happiness || 8}</output></div></div>
-        <div class="notebook-actions"><button class="btn btn-primary" type="submit">${log ? '更新手账并重新盖章' : '盖章完成实验'}</button><div class="secondary-row">${log ? '<button class="text-link" id="unstamp" type="button">撤销盖章</button>' : ''}${exp.isCustom ? '<button class="text-link" id="delete-custom" type="button">删除此自创实验</button>' : ''}</div></div>
+        <h2>${log ? '这页手账' : '盖一枚章'}</h2>
+        <p>写给自己的一句就够，不必工整。</p>
+        <div class="saved-seal ${log ? 'is-visible' : ''}" id="saved-seal"><b>${log ? MOOD_STAMPS.find((mood) => mood.id === log.mood)?.mark : '印'}</b><div><strong id="seal-title">${log ? '印章已经盖下' : ''}</strong><span id="seal-meta">${log ? `${formatDate(log.completedAt)} · ${log.happiness}/10` : ''}</span></div></div>
+        <div class="field"><label for="note">田野笔记</label><textarea class="textarea" id="note" rows="5" maxlength="500" placeholder="${escapeHtml(active.prompt)}">${escapeHtml(log?.note || '')}</textarea><div class="field-hint"><span id="char-count">${log?.note.length || 0}</span> / 500</div></div>
+        <fieldset class="fieldset"><legend>此刻的心情</legend><div class="mood-picker">${moodOptions(log?.mood || MOOD_STAMPS[0].id)}</div></fieldset>
+        <div class="field"><label for="happiness">快乐指数，1 到 10</label><div class="range-row"><input id="happiness" type="range" min="1" max="10" value="${log?.happiness || 8}" /><output id="happiness-output" for="happiness">${log?.happiness || 8}</output></div></div>
+        <div class="notebook-actions"><button class="btn btn-primary" id="submit-log" type="submit">${log ? '更新这页手账' : '盖章完成'}</button></div>
+        <div class="secondary-row">${log ? '<button class="text-link" id="unstamp" type="button">撤销盖章</button>' : ''}${active.isCustom ? '<button class="text-link" id="delete-custom" type="button">删除这个实验</button>' : ''}</div>
       </form>
     </div>`;
 
-  const form = document.getElementById('notebook-form') as HTMLFormElement;
   const note = document.getElementById('note') as HTMLTextAreaElement;
   const range = document.getElementById('happiness') as HTMLInputElement;
-  const output = document.getElementById('happiness-output') as HTMLOutputElement;
   note.addEventListener('input', () => { document.getElementById('char-count')!.textContent = String(note.value.length); });
-  range.addEventListener('input', () => { output.value = range.value; });
+  range.addEventListener('input', () => { (document.getElementById('happiness-output') as HTMLOutputElement).value = range.value; });
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const now = new Date().toISOString();
-    const existing = state.logs[exp.id];
-    state.logs[exp.id] = {
-      completedAt: existing?.completedAt || now,
-      updatedAt: now,
-      mood: (form.querySelector('input[name="mood"]:checked') as HTMLInputElement).value as typeof MOOD_STAMPS[number]['id'],
-      happiness: Number(range.value),
-      note: note.value.trim().slice(0, 500),
-    };
+  document.getElementById('steps')!.addEventListener('change', () => {
+    const indexes = [...document.querySelectorAll<HTMLInputElement>('[data-step]:checked')].map((input) => Number(input.dataset.step));
+    document.querySelectorAll<HTMLLIElement>('#steps li').forEach((item, index) => item.classList.toggle('is-checked', indexes.includes(index)));
+    document.getElementById('step-progress')!.textContent = `已点过 ${indexes.length} / ${active.steps.length} 步。不用做完也可以盖章。`;
+    const previous = state.checks[active.id] ? [...state.checks[active.id]] : undefined;
+    setStepChecks(state, active.id, indexes);
     const result = saveState(state);
     if (!result.ok) {
-      if (existing) state.logs[exp.id] = existing;
-      else delete state.logs[exp.id];
+      if (previous) state.checks[active.id] = previous;
+      else delete state.checks[active.id];
+      toast(result.message, 'error');
+    }
+  });
+
+  document.getElementById('save-toggle')!.addEventListener('click', () => {
+    const next = toggleSaved(state, active.id);
+    const result = saveState(state);
+    if (!result.ok) {
+      toggleSaved(state, active.id);
       toast(result.message, 'error');
       return;
     }
-    const mood = MOOD_STAMPS.find((item) => item.id === state.logs[exp.id].mood)!;
-    document.getElementById('saved-seal')!.classList.add('is-visible');
-    document.getElementById('saved-seal')!.querySelector('b')!.textContent = mood.mark;
-    document.getElementById('seal-meta')!.textContent = `${formatDate()} · ${range.value}/10`;
-    form.querySelector('button[type="submit"]')!.textContent = '更新手账并重新盖章';
+    const button = document.getElementById('save-toggle')!;
+    button.textContent = next ? '已在想做' : '先放进想做';
+    button.setAttribute('aria-pressed', String(next));
+    toast(next ? '已放进想做。' : '已从想做拿开。', 'info');
+  });
+
+  document.getElementById('notebook-form')!.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const now = new Date().toISOString();
+    const existing = state.logs[active.id];
+    const entry: LogEntry = {
+      completedAt: existing?.completedAt || now,
+      updatedAt: now,
+      mood: (document.querySelector('input[name="mood"]:checked') as HTMLInputElement).value as MoodId,
+      happiness: Number(range.value),
+      note: note.value.trim().slice(0, 500),
+    };
+    state.logs[active.id] = entry;
+    const result = saveState(state);
+    if (!result.ok) {
+      if (existing) state.logs[active.id] = existing;
+      else delete state.logs[active.id];
+      toast(result.message, 'error');
+      return;
+    }
+    const mood = MOOD_STAMPS.find((item) => item.id === entry.mood)!;
+    const seal = document.getElementById('saved-seal')!;
+    seal.classList.add('is-visible');
+    seal.querySelector('b')!.textContent = mood.mark;
+    document.getElementById('seal-title')!.textContent = '印章已经盖下';
+    document.getElementById('seal-meta')!.textContent = `${formatDate(entry.completedAt)} · ${entry.happiness}/10`;
+    document.getElementById('submit-log')!.textContent = '更新这页手账';
     if (!document.getElementById('unstamp')) {
       const unstamp = document.createElement('button');
       unstamp.id = 'unstamp';
       unstamp.type = 'button';
       unstamp.className = 'text-link';
       unstamp.textContent = '撤销盖章';
-      unstamp.addEventListener('click', unstampExperiment);
-      form.querySelector('.secondary-row')!.appendChild(unstamp);
+      unstamp.addEventListener('click', () => { void undoStamp(active); });
+      document.querySelector('.secondary-row')!.prepend(unstamp);
     }
-    toast(existing ? '手账已更新，松弛报告已同步。' : `咚！已盖下「${mood.label}」印章。`);
+    const meta = document.querySelector('.experiment-meta')!;
+    if (!meta.textContent?.includes('已盖章')) meta.insertAdjacentHTML('beforeend', '<span class="tag">已盖章</span>');
+    toast(existing ? '手账已更新。' : `已盖下「${mood.label}」。`);
   });
 
-  function unstampExperiment(): void {
-    if (!confirm('确定撤销这枚印章和对应手账吗？此操作无法撤销。')) return;
-    const activeExp = findExperiment(state, id);
-    if (!activeExp) return;
-    const previous = state.logs[activeExp.id];
-    if (!previous) return;
-    delete state.logs[activeExp.id];
-    const result = saveState(state);
-    if (!result.ok) { state.logs[activeExp.id] = previous; toast(result.message, 'error'); return; }
-    location.reload();
+  document.getElementById('unstamp')?.addEventListener('click', () => { void undoStamp(active); });
+  document.getElementById('delete-custom')?.addEventListener('click', () => { void deleteCustom(active); });
+}
+
+async function undoStamp(active: Experiment): Promise<void> {
+  const accepted = await confirmAction('撤销这枚印章？', '手账文字和心情会一起去掉，步骤勾选也会清空。', '撤销盖章');
+  if (!accepted) return;
+  const previous = state.logs[active.id];
+  const previousChecks = state.checks[active.id] ? [...state.checks[active.id]] : undefined;
+  if (!previous) return;
+  delete state.logs[active.id];
+  delete state.checks[active.id];
+  const result = saveState(state);
+  if (!result.ok) {
+    state.logs[active.id] = previous;
+    if (previousChecks) state.checks[active.id] = previousChecks;
+    toast(result.message, 'error');
+    return;
   }
-  document.getElementById('unstamp')?.addEventListener('click', unstampExperiment);
+  location.reload();
+}
 
-  document.getElementById('delete-custom')?.addEventListener('click', () => {
-    if (!confirm(`确定删除自创实验「${exp.title}」和它的手账吗？此操作无法撤销。`)) return;
-    const previousLog = state.logs[exp.id];
-    state.customExperiments = state.customExperiments.filter((item) => item.id !== exp.id);
-    delete state.logs[exp.id];
-    const result = saveState(state);
-    if (!result.ok) {
-      state.customExperiments.push(exp);
-      if (previousLog) state.logs[exp.id] = previousLog;
-      toast(result.message, 'error');
-      return;
-    }
-    location.href = `${import.meta.env.BASE_URL}experiments.html`;
-  });
+async function deleteCustom(active: Experiment): Promise<void> {
+  const accepted = await confirmAction(`删除「${active.title}」？`, '这个自创实验和它的手账会一起消失。', '删除');
+  if (!accepted) return;
+  const snapshot = structuredClone(state);
+  removeCustomExperiment(state, active.id);
+  const result = saveState(state);
+  if (!result.ok) {
+    state.logs = snapshot.logs;
+    state.customExperiments = snapshot.customExperiments;
+    state.savedIds = snapshot.savedIds;
+    state.checks = snapshot.checks;
+    state.todayPick = snapshot.todayPick;
+    state.prefs = snapshot.prefs;
+    toast(result.message, 'error');
+    return;
+  }
+  location.href = `${base}studio.html`;
 }

@@ -1,29 +1,40 @@
 import '../styles/main.css';
-import { MOOD_STAMPS } from '../data/experiments';
+import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
+import { allExperiments } from '../domain/experiments';
 import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
-import { loadState } from '../state/store';
-import { renderShell, toast } from '../ui/shell';
+import { boot } from '../ui/boot';
 
-renderShell();
-const loaded = loadState();
+const loaded = boot();
 const state = loaded.state;
-if (loaded.warning) toast(loaded.warning, 'error');
 const stats = computeStats(state);
+const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+const weekCount = stats.donePairs.filter(({ log }) => Date.parse(log.completedAt) >= weekAgo).length;
 
 document.getElementById('metric-grid')!.innerHTML = [
-  ['已盖章完成', `${stats.curatedDoneCount} / 30`, stats.customDoneCount ? `另完成 ${stats.customDoneCount} 项自创实验` : '每一次都算数'],
-  ['平均快乐指数', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10 分'],
-  ['最常出现印章', stats.topMood?.label || '尚未揭晓', stats.topMood ? `共 ${stats.topMoodCount} 次` : '记录后自动统计'],
-  ['累计理直气壮虚度', formatMinutes(stats.totalMinutes), '珍贵的无产出时间'],
+  ['策展进度', `${stats.curatedDoneCount} / 30`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
+  ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
+  ['最常见心情', stats.topMood?.label || '还没有', stats.topMood ? `${stats.topMoodCount} 次` : '盖章后出现'],
+  ['近七天', `${weekCount} 件`, `累计 ${formatMinutes(stats.totalMinutes)}`],
 ].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(sub)}</small></div>`).join('');
 
-document.getElementById('mood-chart')!.innerHTML = stats.totalDone ? MOOD_STAMPS.map((mood) => {
-  const count = stats.moodCounts[mood.id];
-  const percent = Math.round((count / stats.totalDone) * 100);
-  return `<div class="mood-bar-row" style="--mood-color:${mood.color}"><span>${mood.mark} ${mood.label}</span><div class="mood-bar-track" role="img" aria-label="${mood.label} ${count} 次，占 ${percent}%"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${count} 次 · ${percent}%</span></div>`;
-}).join('') : '<p class="muted">还没有情绪印章。完成任意一个实验后，这里会慢慢长出一片色彩。</p>';
+document.getElementById('category-chart')!.innerHTML = Object.values(CATEGORIES).map((category) => {
+  const items = allExperiments(state).filter((exp) => exp.category === category.id);
+  const done = items.filter((exp) => state.logs[exp.id]).length;
+  const percent = items.length ? Math.round((done / items.length) * 100) : 0;
+  return `<div class="mood-bar-row" style="--mood-color:${category.color}"><span>${category.name}</span><div class="mood-bar-track" role="img" aria-label="${category.name} ${done} / ${items.length}"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${done} / ${items.length}</span></div>`;
+}).join('');
 
-document.getElementById('notes-count')!.textContent = `${stats.totalDone} 条记录`;
-document.getElementById('note-list')!.innerHTML = stats.donePairs.length ? stats.donePairs.slice(0, 8).map(({ exp, log }) => `
-  <a class="note-item" href="experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这枚印章没有留下文字，但快乐已经被记住。')}</p></a>`).join('') : '<div class="empty-state"><span class="empty-icon">✧</span><h3>第一页还是空白</h3><p>完成一个小实验，你写下的碎片感受会静静收藏在这里。</p><a class="btn btn-secondary" href="experiments.html">去挑一个实验</a></div>';
+document.getElementById('mood-chart')!.innerHTML = stats.totalDone
+  ? MOOD_STAMPS.map((mood) => {
+    const count = stats.moodCounts[mood.id];
+    const percent = Math.round((count / stats.totalDone) * 100);
+    return `<div class="mood-bar-row" style="--mood-color:${mood.color}"><span>${mood.label}</span><div class="mood-bar-track" role="img" aria-label="${mood.label} ${count} 次，占 ${percent}%"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${count} 次</span></div>`;
+  }).join('')
+  : '<p class="muted">还没有心情印章。</p>';
+
+const recent = stats.donePairs.slice(0, 3);
+document.getElementById('notes-count')!.textContent = stats.totalDone ? `共 ${stats.totalDone} 条，这里只留最近三页。` : '完成一件事后，最近的三页会出现在这里。';
+document.getElementById('note-list')!.innerHTML = recent.length
+  ? `${recent.map(({ exp, log }) => `<a class="note-item" href="experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这页没有留下文字。')}</p></a>`).join('')}<a class="note-item" href="journal.html"><strong>翻开全部手账</strong></a>`
+  : '<div class="empty-state"><h3>还没有手账</h3><p>数字会在你盖下第一枚章之后出现。</p><a class="btn btn-secondary" href="experiments.html">去馆藏</a></div>';

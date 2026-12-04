@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="分页翻看已经写下的田野手账。" />
+  <meta name="theme-color" content="#1c1915" />
+  <title>手账 · 无用快乐实验室</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="journal">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app">
+    <header class="site-header" data-site-header></header>
+    <div class="workspace">
+      <main id="main" class="page-wrap" tabindex="-1">
+        <div class="page-head"><div><span class="eyebrow">JOURNAL</span><h1>手账</h1><p>写过的话都在这里，一页六条。统计数字在洞察，不跟文字挤在一起。</p></div></div>
+        <section class="filter-panel" aria-label="手账筛选">
+          <label class="search-box"><span class="sr-only">搜索手账</span><input class="input" id="search" type="search" placeholder="搜索标题或笔记" autocomplete="off" /></label>
+          <div class="mood-tabs" id="mood-tabs" role="group" aria-label="按心情筛选"></div>
+        </section>
+        <div class="results-line"><span id="results-count" role="status" aria-live="polite"></span></div>
+        <div class="note-list" id="note-list"></div>
+        <div id="pager-slot"></div>
+        <div class="empty-state" id="empty-state" hidden><h3>这一页还是空白</h3><p>做完一件小事，回来写一句就好。</p><a class="btn btn-secondary" href="experiments.html">去馆藏挑一件</a></div>
+      </main>
+      <footer class="site-footer" data-site-footer></footer>
+    </div>
+  </div>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./journal.ts"></script>
+</body>
+</html>

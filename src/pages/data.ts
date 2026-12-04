@@ -1,13 +1,13 @@
 import '../styles/main.css';
 import { escapeHtml } from '../domain/format';
-import { downloadJson, loadState, saveState, STORAGE_KEY } from '../state/store';
+import { applyBackup, createEmptyState, downloadJson, saveState, STORAGE_KEY } from '../state/store';
 import { parseBackup } from '../state/validation';
-import { openDialog, wireDialog } from '../ui/modal';
-import { renderShell, toast } from '../ui/shell';
+import { boot } from '../ui/boot';
+import { confirmAction, openDialog, wireDialog } from '../ui/modal';
+import { toast } from '../ui/shell';
 import type { LabState } from '../types';
 
-renderShell();
-const loaded = loadState();
+const loaded = boot();
 const state = loaded.state;
 const fileInput = document.getElementById('import-file') as HTMLInputElement;
 let pending: LabState | null = null;
@@ -15,17 +15,18 @@ let pending: LabState | null = null;
 function updateSummary(): void {
   const logs = Object.keys(state.logs).length;
   let bytes = 0;
-  try { bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size; } catch { /* Storage can be blocked by the browser. */ }
-  document.getElementById('storage-summary')!.textContent = `${logs} 条打卡印章 · ${state.customExperiments.length} 项自创实验`;
-  document.getElementById('storage-bytes')!.textContent = `约 ${(bytes / 1024).toFixed(1)} KB / 浏览器通常提供约 5 MB localStorage 空间`;
+  try { bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size; } catch { /* Storage can be blocked. */ }
+  document.getElementById('storage-summary')!.textContent = `${logs} 枚印章 · ${state.customExperiments.length} 件自创 · ${state.savedIds.length} 件想做`;
+  document.getElementById('storage-bytes')!.textContent = `大约 ${(bytes / 1024).toFixed(1)} KB，浏览器通常给这个站点约 5 MB`;
   document.getElementById('storage-fill')!.style.width = `${Math.min(100, (bytes / (5 * 1024 * 1024)) * 100)}%`;
   document.getElementById('storage-notice')!.innerHTML = loaded.warning ? `<div class="notice notice-error">${escapeHtml(loaded.warning)}</div>` : '';
 }
 
 document.getElementById('export')!.addEventListener('click', () => {
   downloadJson(state);
-  toast('手账备份已导出，请妥善保存。');
+  toast('备份已下载。');
 });
+
 document.getElementById('choose-file')!.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
@@ -37,14 +38,14 @@ fileInput.addEventListener('change', async () => {
     const logCount = Object.keys(pending.logs).length;
     const dialog = document.createElement('dialog');
     dialog.innerHTML = `
-      <div class="dialog-head"><h2>恢复这份手账备份？</h2><button class="icon-btn" type="button" aria-label="关闭">✕</button></div>
+      <div class="dialog-head"><h2>恢复这份备份？</h2><button class="icon-btn" type="button" aria-label="关闭">✕</button></div>
       <div class="dialog-body">
-        <p class="muted">检测到 ${logCount} 条打卡印章与 ${pending.customExperiments.length} 项自创实验。请选择恢复方式。</p>
+        <p class="muted">${logCount} 枚印章，${pending.customExperiments.length} 件自创实验，${pending.savedIds.length} 件想做。</p>
         <div class="import-options">
-          <label class="import-option"><input type="radio" name="import-mode" value="merge" checked /><span><strong>合并到当前手账</strong><small>保留现有记录，同编号记录以备份为准。</small></span></label>
-          <label class="import-option"><input type="radio" name="import-mode" value="replace" /><span><strong>替换当前手账</strong><small>覆盖当前全部记录，请谨慎选择。</small></span></label>
+          <label class="import-option"><input type="radio" name="import-mode" value="merge" checked /><span><strong>合并进来</strong><small>留下现有记录。同一编号以备份为准。</small></span></label>
+          <label class="import-option"><input type="radio" name="import-mode" value="replace" /><span><strong>整个换掉</strong><small>当前手账会被这份备份覆盖。</small></span></label>
         </div>
-        <div class="form-actions"><button class="btn btn-ghost" type="button" data-close>取消</button><button class="btn btn-primary" type="button" data-confirm>确认恢复</button></div>
+        <div class="form-actions"><button class="btn btn-ghost" type="button" data-close>取消</button><button class="btn btn-primary" type="button" data-confirm>恢复</button></div>
       </div>`;
     document.body.appendChild(dialog);
     wireDialog(dialog);
@@ -53,30 +54,39 @@ fileInput.addEventListener('change', async () => {
     dialog.querySelector('[data-confirm]')!.addEventListener('click', () => {
       if (!pending) return;
       const replace = (dialog.querySelector('input[name="import-mode"]:checked') as HTMLInputElement).value === 'replace';
-      const previous: LabState = structuredClone(state);
-      if (replace) {
-        state.logs = pending.logs;
-        state.customExperiments = pending.customExperiments;
-        state.prefs = pending.prefs;
-      } else {
-        state.logs = { ...state.logs, ...pending.logs };
-        const map = new Map(state.customExperiments.map((item) => [item.id, item]));
-        pending.customExperiments.forEach((item) => map.set(item.id, item));
-        state.customExperiments = [...map.values()];
-        state.prefs = { ...state.prefs, ...pending.prefs };
-      }
+      const previous = structuredClone(state);
+      applyBackup(state, pending, replace ? 'replace' : 'merge');
       const result = saveState(state);
       dialog.close();
-      if (!result.ok) { Object.assign(state, previous); toast(result.message, 'error'); return; }
+      if (!result.ok) {
+        applyBackup(state, previous, 'replace');
+        toast(result.message, 'error');
+        return;
+      }
       pending = null;
       updateSummary();
-      toast('手账备份已恢复。');
+      toast('备份已恢复。');
     });
-    dialog.addEventListener('close', () => { dialog.remove(); pending = null; });
+    dialog.addEventListener('close', () => { dialog.remove(); pending = null; }, { once: true });
     openDialog(dialog);
   } catch (error) {
-    toast(error instanceof Error ? `导入失败：${error.message}` : '导入失败：备份文件无效。', 'error');
+    toast(error instanceof Error ? `没能导入：${error.message}` : '没能导入：文件读不了。', 'error');
   }
+});
+
+document.getElementById('clear-data')!.addEventListener('click', async () => {
+  const accepted = await confirmAction('清空这台浏览器里的手账？', '印章、自创实验、想做和今日抽签都会消失。可以先导出一份。', '清空');
+  if (!accepted) return;
+  const previous = structuredClone(state);
+  applyBackup(state, createEmptyState(), 'replace');
+  const result = saveState(state);
+  if (!result.ok) {
+    applyBackup(state, previous, 'replace');
+    toast(result.message, 'error');
+    return;
+  }
+  updateSummary();
+  toast('本地手账已清空。');
 });
 
 updateSummary();

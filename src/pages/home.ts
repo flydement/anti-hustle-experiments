@@ -1,38 +1,105 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
-import { drawExperiment } from '../domain/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS } from '../data/experiments';
+import { escapeHtml, formatDate, greeting, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
-import { loadState } from '../state/store';
-import { experimentCard, progressRing, stampWall } from '../ui/components';
-import { renderShell, toast } from '../ui/shell';
+import { assignToday, currentToday } from '../domain/today';
+import { saveState } from '../state/store';
+import { boot } from '../ui/boot';
+import { toast } from '../ui/shell';
 
-renderShell();
-const loaded = loadState();
+const loaded = boot();
 const state = loaded.state;
-if (loaded.warning) toast(loaded.warning, 'error');
+const root = document.getElementById('today-root')!;
+const base = import.meta.env.BASE_URL;
+
+function manifesto(): string {
+  if (state.prefs.manifestoIndex === 'custom') return state.prefs.customManifesto || MANIFESTOS[0];
+  return MANIFESTOS[Number(state.prefs.manifestoIndex)] || MANIFESTOS[0];
+}
+
+function render(): void {
+  const now = new Date();
+  let pick = currentToday(state, now);
+  if (!pick) {
+    pick = assignToday(state, { now });
+    if (pick) {
+      const result = saveState(state);
+      if (!result.ok) toast(result.message, 'error');
+    }
+  }
+  if (!pick) {
+    root.innerHTML = `<div class="empty-state"><h1>实验室还是空的</h1><p>先写一件只属于你的小事。</p><a class="btn btn-primary" href="${base}new.html">写一个实验</a></div>`;
+    return;
+  }
+  const stats = computeStats(state);
+  const percent = Math.round((stats.curatedDoneCount / CURATED_EXPERIMENTS.length) * 100);
+  const { exp, replay } = pick;
+  const category = CATEGORIES[exp.category];
+  const done = Boolean(state.logs[exp.id]);
+  const themes = Object.values(CATEGORIES).map((item) => `<a href="${base}experiments.html?category=${item.id}">${item.name}</a>`).join('');
+  root.innerHTML = `
+    <div class="today-layout">
+      <section>
+        <span class="eyebrow">${greeting(now)} · ${formatDate(now.toISOString())}</span>
+        <h1>今天只做一件小事。</h1>
+        <p class="lead">${replay ? '策展实验都盖过章了，今天抽到的是重温。' : '抽好了就先做这一件，做完就够。'}</p>
+        <article class="today-card" style="--accent:${category.color}">
+          <div class="card-top"><span class="specimen-code">${specimenCode(exp)}</span><span class="duration">${category.name} · ${escapeHtml(exp.duration)}</span></div>
+          <h2>${escapeHtml(exp.title)}</h2>
+          <p>${escapeHtml(exp.why)}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}">${done ? '回看这件小事' : '开始这件小事'}</a>
+            <button class="btn btn-secondary" id="redraw" type="button">换一件</button>
+          </div>
+          ${done ? '<p class="muted">这件今天已经盖过章。还想再做一件，就换一个。</p>' : ''}
+        </article>
+        <p class="manifesto">「${escapeHtml(manifesto())}」</p>
+      </section>
+      <figure class="today-art">
+        <img src="${base}assets/hero-still-life.webp" width="900" height="900" alt="静物插画：橘子、茶杯、绿叶与摊开的手账" />
+        <figcaption>${done ? '今天的章已经盖下' : '慢慢来'}</figcaption>
+      </figure>
+    </div>
+    <section class="stat-row" aria-label="进度概览">
+      <a class="stat" href="${base}stamps.html"><span>策展进度</span><strong>${stats.curatedDoneCount}<small>/30</small></strong><i style="width:${percent}%"></i></a>
+      <a class="stat" href="${base}report.html"><span>平均快乐</span><strong>${stats.totalDone ? stats.avgHappiness.toFixed(1) : '—'}</strong></a>
+      <a class="stat" href="${base}experiments.html?status=saved"><span>想做</span><strong>${state.savedIds.length}</strong></a>
+    </section>
+    <p class="theme-line"><span>或者按主题逛</span>${themes}</p>`;
+  document.getElementById('redraw')!.addEventListener('click', () => {
+    const previousPick = state.todayPick ? { ...state.todayPick } : null;
+    const next = assignToday(state, { excludeId: exp.id, now });
+    if (!next) {
+      toast('还没有可以抽的实验。', 'info');
+      return;
+    }
+    const result = saveState(state);
+    if (!result.ok) {
+      state.todayPick = previousPick;
+      toast(result.message, 'error');
+      return;
+    }
+    if (next.exp.id === exp.id) toast('眼下就这一件，先把它做完吧。', 'info');
+    render();
+  });
+}
 
 const params = new URLSearchParams(location.search);
 if (params.get('draw') === '1') {
-  const result = drawExperiment(state);
-  if (result) location.replace(`${import.meta.env.BASE_URL}experiment.html?id=${result.exp.id}${result.replay ? '&replay=1' : ''}`);
-  else toast('实验室还没有实验，请先自创一个。', 'info');
+  let pick = currentToday(state);
+  if (!pick) pick = assignToday(state);
+  if (!pick) {
+    toast('还没有可以抽的实验。', 'info');
+    render();
+  } else {
+    const result = saveState(state);
+    if (!result.ok) {
+      toast(result.message, 'error');
+      render();
+    } else {
+      location.replace(`${base}experiment.html?id=${encodeURIComponent(pick.exp.id)}`);
+    }
+  }
+} else {
+  render();
 }
-
-const stats = computeStats(state);
-const percent = Math.round((stats.curatedDoneCount / CURATED_EXPERIMENTS.length) * 100);
-document.getElementById('progress-ring')!.innerHTML = progressRing(percent);
-document.getElementById('stamp-wall')!.innerHTML = stampWall(state);
-document.getElementById('hero-status')!.textContent = stats.totalDone
-  ? `已收藏 ${stats.totalDone} 枚快乐印章，平均快乐指数 ${stats.avgHappiness.toFixed(1)}/10。`
-  : '实验室已备好 30 枚空白印章格，今天的第一件无用小事正在等你。';
-document.getElementById('progress-copy')!.textContent = stats.curatedDoneCount < 30
-  ? `已完成 ${stats.curatedDoneCount} / 30 个策展实验，还剩 ${30 - stats.curatedDoneCount} 个温柔的小惊喜。`
-  : '30 天策展实验已全部集齐，随时可以重温或提交新实验。';
-
-document.getElementById('theme-links')!.innerHTML = Object.values(CATEGORIES).map((category) =>
-  `<a class="theme-pill" style="--accent:${category.color};--soft:${category.softBg}" href="experiments.html?category=${category.id}"><b aria-hidden="true">${category.glyph}</b>${category.name}<span aria-hidden="true">↗</span></a>`
-).join('');
-
-const pending = CURATED_EXPERIMENTS.filter((exp) => !state.logs[exp.id]);
-const featured = (pending.length ? pending : CURATED_EXPERIMENTS).slice(0, 3);
-document.getElementById('featured-grid')!.innerHTML = featured.map((exp) => experimentCard(exp, state)).join('');

@@ -38,10 +38,10 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   const sans = "'Noto Sans SC', -apple-system, sans-serif";
   const mono = "'JetBrains Mono', monospace";
 
-  ctx.fillStyle = '#f7f4ec';
+  ctx.fillStyle = '#f3eee4';
   ctx.fillRect(0, 0, W, H);
   let seed = 4219;
-  ctx.fillStyle = 'rgba(32,49,41,0.035)';
+  ctx.fillStyle = 'rgba(28,25,21,0.045)';
   for (let i = 0; i < 700; i += 1) {
     seed = (seed * 16807) % 2147483647;
     const x = seed % W;
@@ -51,7 +51,7 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   }
 
   const M = 52;
-  ctx.strokeStyle = '#203129';
+  ctx.strokeStyle = '#1c1915';
   ctx.lineWidth = 2;
   ctx.strokeRect(M, M, W - M * 2, H - M * 2);
   const X = M + 42;
@@ -59,25 +59,25 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = '#2b6a8e';
+  ctx.fillStyle = '#e25d32';
   ctx.font = `600 17px ${mono}`;
   ctx.fillText('ANTI-HUSTLE LIFE LAB · SPECIMEN REPORT', X, M + 34);
-  ctx.fillStyle = '#203129';
+  ctx.fillStyle = '#1c1915';
   ctx.font = `900 54px ${serif}`;
   ctx.fillText('反效率生活实验报告', X, M + 72);
-  ctx.fillStyle = '#647169';
+  ctx.fillStyle = '#6d6458';
   ctx.font = `400 21px ${sans}`;
   ctx.fillText(`研究员：${options.author || '无用快乐研究员'}  ·  印制日期：${formatDate()}`, X, M + 146);
 
   ctx.save();
   ctx.translate(W - M - 92, M + 116);
   ctx.rotate(-0.18);
-  ctx.strokeStyle = '#b94632';
+  ctx.strokeStyle = '#e25d32';
   ctx.lineWidth = 3;
   ctx.setLineDash([6, 4]);
   ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#b94632';
+  ctx.fillStyle = '#e25d32';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 19px ${serif}`;
   ctx.fillText('无用快乐', 0, -10);
@@ -87,7 +87,7 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
 
   const metricsY = M + 202;
   const colW = innerW / 3;
-  ctx.fillStyle = '#fffdf8';
+  ctx.fillStyle = '#fbf8f2';
   ctx.fillRect(X, metricsY, innerW, 126);
   const metricItems = [
     ['已完成实验', `${stats.curatedDoneCount} / 30`, `虚度 ${formatMinutes(stats.totalMinutes)}`],
@@ -97,14 +97,14 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   metricItems.forEach(([label, value, sub], index) => {
     const cx = X + colW * index + 20;
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = '#647169'; ctx.font = `500 14px ${mono}`; ctx.fillText(label, cx, metricsY + 17);
-    ctx.fillStyle = index === 0 ? '#b94632' : '#203129'; ctx.font = `700 34px ${serif}`; ctx.fillText(value, cx, metricsY + 45);
-    ctx.fillStyle = '#647169'; ctx.font = `400 14px ${sans}`; ctx.fillText(sub, cx, metricsY + 94);
-    if (index) { ctx.strokeStyle = 'rgba(32,49,41,0.14)'; ctx.beginPath(); ctx.moveTo(X + colW * index, metricsY + 16); ctx.lineTo(X + colW * index, metricsY + 110); ctx.stroke(); }
+    ctx.fillStyle = '#6d6458'; ctx.font = `500 14px ${mono}`; ctx.fillText(label, cx, metricsY + 17);
+    ctx.fillStyle = index === 0 ? '#e25d32' : '#1c1915'; ctx.font = `700 34px ${serif}`; ctx.fillText(value, cx, metricsY + 45);
+    ctx.fillStyle = '#6d6458'; ctx.font = `400 14px ${sans}`; ctx.fillText(sub, cx, metricsY + 94);
+    if (index) { ctx.strokeStyle = 'rgba(28,25,21,0.14)'; ctx.beginPath(); ctx.moveTo(X + colW * index, metricsY + 16); ctx.lineTo(X + colW * index, metricsY + 110); ctx.stroke(); }
   });
 
   const gridY = metricsY + 162;
-  ctx.fillStyle = '#203129'; ctx.font = `700 23px ${serif}`; ctx.fillText('30 天松弛印章阵列', X, gridY);
+  ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`; ctx.fillText('30 天松弛印章阵列', X, gridY);
   const cellW = (innerW - 12 * 5) / 6;
   const cellH = 82;
   CURATED_EXPERIMENTS.forEach((exp, index) => {
@@ -112,14 +112,14 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
     const y = gridY + 42 + Math.floor(index / 6) * (cellH + 12);
     const log = state.logs[exp.id];
     const mood = log ? moodById.get(log.mood) : null;
-    ctx.fillStyle = mood?.bg || '#fffdf8';
+    ctx.fillStyle = mood?.bg || '#fbf8f2';
     ctx.fillRect(x, y, cellW, cellH);
-    ctx.strokeStyle = mood?.color || 'rgba(32,49,41,0.22)';
+    ctx.strokeStyle = mood?.color || 'rgba(28,25,21,0.22)';
     ctx.lineWidth = mood ? 2 : 1;
     if (!mood) ctx.setLineDash([4, 4]);
     ctx.strokeRect(x, y, cellW, cellH);
     ctx.setLineDash([]);
-    ctx.fillStyle = mood?.color || '#849088';
+    ctx.fillStyle = mood?.color || '#8a8175';
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = `600 12px ${mono}`;
     ctx.fillText(`D${String(exp.day).padStart(2, '0')}`, x + 8, y + 7);
@@ -135,29 +135,29 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   const noteH = 250;
   let featured = options.featuredNoteId ? stats.donePairs.find((pair) => pair.exp.id === options.featuredNoteId) : null;
   featured ||= stats.donePairs.find((pair) => pair.log.note) || stats.donePairs[0] || null;
-  const accent = featured ? moodById.get(featured.log.mood)?.color || '#416f4e' : '#416f4e';
-  ctx.fillStyle = '#fffdf8'; ctx.fillRect(X, noteY, innerW, noteH);
-  ctx.strokeStyle = 'rgba(32,49,41,0.2)'; ctx.lineWidth = 1; ctx.strokeRect(X, noteY, innerW, noteH);
+  const accent = featured ? moodById.get(featured.log.mood)?.color || '#2f6a4a' : '#2f6a4a';
+  ctx.fillStyle = '#fbf8f2'; ctx.fillRect(X, noteY, innerW, noteH);
+  ctx.strokeStyle = 'rgba(28,25,21,0.2)'; ctx.lineWidth = 1; ctx.strokeRect(X, noteY, innerW, noteH);
   ctx.fillStyle = accent; ctx.fillRect(X, noteY, 8, noteH);
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 14px ${mono}`; ctx.fillText('FEATURED FIELD NOTE · 精选田野手账', X + 28, noteY + 20);
   if (featured) {
-    ctx.fillStyle = '#203129'; ctx.font = `700 22px ${serif}`; ctx.fillText(`${specimenCode(featured.exp)} · ${featured.exp.title}`.slice(0, 30), X + 28, noteY + 52);
-    ctx.fillStyle = '#3c4941'; ctx.font = `400 21px ${serif}`;
+    ctx.fillStyle = '#1c1915'; ctx.font = `700 22px ${serif}`; ctx.fillText(`${specimenCode(featured.exp)} · ${featured.exp.title}`.slice(0, 30), X + 28, noteY + 52);
+    ctx.fillStyle = '#3a342c'; ctx.font = `400 21px ${serif}`;
     const quote = featured.log.note ? `“${featured.log.note}”` : `“今天认真完成了这件毫无 KPI 的小事，盖下一枚「${moodById.get(featured.log.mood)?.label}」印章。”`;
     wrap(ctx, quote, innerW - 58, 4).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 98 + index * 32));
-    ctx.fillStyle = '#849088'; ctx.font = `500 13px ${mono}`; ctx.fillText(`RECORDED ON ${formatDate(featured.log.completedAt)}`, X + 28, noteY + noteH - 30);
+    ctx.fillStyle = '#8a8175'; ctx.font = `500 13px ${mono}`; ctx.fillText(`RECORDED ON ${formatDate(featured.log.completedAt)}`, X + 28, noteY + noteH - 30);
   } else {
-    ctx.fillStyle = '#203129'; ctx.font = `700 23px ${serif}`; ctx.fillText('第 0 天的空白田野手账', X + 28, noteY + 54);
-    ctx.fillStyle = '#647169'; ctx.font = `400 21px ${serif}`;
+    ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`; ctx.fillText('第 0 天的空白田野手账', X + 28, noteY + 54);
+    ctx.fillStyle = '#6d6458'; ctx.font = `400 21px ${serif}`;
     wrap(ctx, '完成第一个微实验后，你亲手写下的那一刻细节，会被郑重地印在这里。', innerW - 58, 3).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 102 + index * 34));
   }
 
   const manifestoY = noteY + noteH + 30;
   const manifesto = options.manifestoIndex === 'custom' ? options.customManifesto || MANIFESTOS[0] : MANIFESTOS[options.manifestoIndex] || MANIFESTOS[0];
-  ctx.fillStyle = '#b94632'; ctx.font = `600 13px ${mono}`; ctx.fillText('ANTI-HUSTLE MANIFESTO · 反效率宣言', X, manifestoY);
-  ctx.fillStyle = '#203129'; ctx.font = `700 23px ${serif}`;
+  ctx.fillStyle = '#e25d32'; ctx.font = `600 13px ${mono}`; ctx.fillText('ANTI-HUSTLE MANIFESTO · 反效率宣言', X, manifestoY);
+  ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`;
   wrap(ctx, `「${manifesto}」`, innerW, 2).forEach((line, index) => ctx.fillText(line, X, manifestoY + 34 + index * 34));
 
-  ctx.fillStyle = '#647169'; ctx.font = `500 13px ${mono}`;
+  ctx.fillStyle = '#6d6458'; ctx.font = `500 13px ${mono}`;
   ctx.fillText('无用快乐实验室 · ZERO KPI · 100% UNHURRIED JOY', X, H - M - 30);
 }

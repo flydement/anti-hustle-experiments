@@ -11,8 +11,8 @@ export const CATEGORIES = {
     name: '感官重启',
     en: 'SENSORY RESET',
     description: '把注意力从屏幕里抽离，重新借给眼睛、耳朵、指尖与鼻尖。',
-    color: '#DC5B42', // Riso Coral
-    softBg: '#F9EAE5',
+    color: '#E25D32',
+    softBg: '#FDE8E1',
     glyph: '◎',
   },
   creation: {
@@ -20,8 +20,8 @@ export const CATEGORIES = {
     name: '零门槛创作',
     en: 'ZERO-STAKES CRAFT',
     description: '允许自己画出歪扭的线条、写出无用的诗，不求发表，只求好玩。',
-    color: '#D49A2A', // Warm Ochre
-    softBg: '#FBF3E1',
+    color: '#C4842A',
+    softBg: '#F8EFD8',
     glyph: '✦',
   },
   slow: {
@@ -29,8 +29,8 @@ export const CATEGORIES = {
     name: '慢节奏日常',
     en: 'SLOW RITUALS',
     description: '故意放慢半拍，把被倍速吞掉的日常缝隙重新摊开。',
-    color: '#2B6A8E', // Riso Cerulean
-    softBg: '#E6F0F5',
+    color: '#3C5F86',
+    softBg: '#E6EDF5',
     glyph: '◔',
   },
   connection: {
@@ -38,8 +38,8 @@ export const CATEGORIES = {
     name: '温柔联结',
     en: 'GENTLE KINSHIP',
     description: '没有目的的问候与致谢，是对世界最轻盈的一次确认。',
-    color: '#9E4A5C', // Riso Muted Berry
-    softBg: '#F6E9EC',
+    color: '#A24B62',
+    softBg: '#F8E8EC',
     glyph: '❀',
   },
   poetic: {
@@ -47,8 +47,8 @@ export const CATEGORIES = {
     name: '诗意观察',
     en: 'POETIC FIELDWORK',
     description: '像植物学家一样采集街角的光影、云朵和野草，做生活的田野笔记。',
-    color: '#4B7A58', // Botanical Moss
-    softBg: '#E8F2EB',
+    color: '#2F6A4A',
+    softBg: '#E5F0E8',
     glyph: '❖',
   },
 } satisfies Record<CategoryId, Category>;
@@ -59,8 +59,8 @@ export const MOOD_STAMPS = [
     label: '松弛',
     en: 'UNHURRIED',
     tagline: '肩膀不知不觉放下来了',
-    color: '#4B7A58',
-    bg: '#E8F2EB',
+    color: '#2F6A4A',
+    bg: '#E5F0E8',
     mark: '松',
   },
   {
@@ -68,8 +68,8 @@ export const MOOD_STAMPS = [
     label: '偷笑',
     en: 'SECRET SMILE',
     tagline: '有点荒诞，但嘴角压不住',
-    color: '#D49A2A',
-    bg: '#FBF3E1',
+    color: '#C4842A',
+    bg: '#F8EFD8',
     mark: '笑',
   },
   {
@@ -77,8 +77,8 @@ export const MOOD_STAMPS = [
     label: '惊奇',
     en: 'QUIET WONDER',
     tagline: '原来日常里藏着这个细节',
-    color: '#2B6A8E',
-    bg: '#E6F0F5',
+    color: '#3C5F86',
+    bg: '#E6EDF5',
     mark: '奇',
   },
   {
@@ -86,8 +86,8 @@ export const MOOD_STAMPS = [
     label: '平静',
     en: 'STILL WATER',
     tagline: '脑子里的噪音轻了一点',
-    color: '#5F6A63',
-    bg: '#ECEFE9',
+    color: '#5C675F',
+    bg: '#EEF1EC',
     mark: '静',
   },
   {
@@ -95,8 +95,8 @@ export const MOOD_STAMPS = [
     label: '被治愈',
     en: 'GENTLY HEALED',
     tagline: '像晒了十分钟冬日午后的太阳',
-    color: '#DC5B42',
-    bg: '#F9EAE5',
+    color: '#E25D32',
+    bg: '#FDE8E1',
     mark: '愈',
   },
 ] satisfies Mood[];

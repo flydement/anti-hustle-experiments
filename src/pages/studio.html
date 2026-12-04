@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="管理自己写下的反效率实验。" />
+  <meta name="theme-color" content="#1c1915" />
+  <title>工坊 · 无用快乐实验室</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="studio">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app">
+    <header class="site-header" data-site-header></header>
+    <div class="workspace">
+      <main id="main" class="page-wrap" tabindex="-1">
+        <div class="page-head">
+          <div><span class="eyebrow">STUDIO</span><h1>工坊</h1><p>只放你自己写的实验。一页八件，写和改在另一页完成。</p></div>
+          <a class="btn btn-primary" href="new.html">写一个实验</a>
+        </div>
+        <section class="panel" id="studio-list" aria-label="自创实验"></section>
+        <div id="pager-slot"></div>
+        <div class="empty-state" id="empty-state" hidden><h3>工坊还是空的</h3><p>一件很小、很没用、但你觉得可爱的事，就值得写下来。</p><a class="btn btn-primary" href="new.html">写第一个</a></div>
+      </main>
+      <footer class="site-footer" data-site-footer></footer>
+    </div>
+  </div>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./studio.ts"></script>
+</body>
+</html>

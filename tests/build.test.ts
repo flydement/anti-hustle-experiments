@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 
 const dist = resolve('dist');
 const base = '/anti-hustle-experiments/';
-const pages = ['index', 'experiments', 'experiment', 'new', 'report', 'poster', 'data'];
+const pages = ['index', 'experiments', 'experiment', 'journal', 'stamps', 'studio', 'new', 'report', 'poster', 'data'];
 
 test('production build contains every independent page', () => {
   for (const page of pages) assert.ok(existsSync(resolve(dist, `${page}.html`)), `Missing ${page}.html`);
@@ -24,9 +24,10 @@ test('built pages use base-path assets that exist locally', () => {
     assert.ok(!html.includes('/src/pages/'), `${page} leaks source paths`);
     for (const element of dom.window.document.querySelectorAll('script[src], link[href], img[src]')) {
       const url = element.getAttribute('src') || element.getAttribute('href') || '';
-      if (!url.startsWith(base) || url.startsWith(`${base}assets/`) && url.endsWith('.css') === false && url.endsWith('.js') === false && url.endsWith('.webp') === false && url.endsWith('.svg') === false) continue;
-      const local = resolve(dist, url.slice(base.length));
-      assert.ok(existsSync(local), `${page} references missing ${url}`);
+      if (!url || url.startsWith('data:') || url.startsWith('http:') || url.startsWith('https:') || url.startsWith('//')) continue;
+      assert.ok(!url.startsWith('/') || url.startsWith(base), `${page} uses a root URL that breaks project Pages: ${url}`);
+      const relative = (url.startsWith(base) ? url.slice(base.length) : url).replace(/^\.\//, '');
+      assert.ok(existsSync(resolve(dist, relative)), `${page} references missing ${url}`);
     }
   }
 });
