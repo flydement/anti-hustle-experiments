@@ -1,7 +1,7 @@
 import '../styles/main.css';
 import { MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
-import { escapeHtml, localDateKey, pad } from '../domain/format';
+import { daysInMonth, escapeHtml, localDateKey, pad, shiftMonth } from '../domain/format';
 import { boot } from '../ui/boot';
 import { openDialog, wireDialog } from '../ui/modal';
 import type { Experiment, LogEntry } from '../types';
@@ -10,7 +10,6 @@ const loaded = boot();
 const state = loaded.state;
 const base = import.meta.env.BASE_URL;
 const moodById = new Map(MOOD_STAMPS.map((mood) => [mood.id, mood]));
-const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
 interface StampHit {
   exp: Experiment;
@@ -29,59 +28,60 @@ for (const exp of allExperiments(state)) {
   byDay.set(key, list);
 }
 
-const years = [...new Set([new Date().getFullYear(), ...[...byDay.keys()].map((key) => Number(key.slice(0, 4)))])].sort((a, b) => b - a);
-let year = years[0];
 const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
 document.getElementById('stamp-copy')!.textContent = total
   ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。`
   : '还没有印章。做完一件小事，对应的日子就会亮起来。';
 
-function daysInMonth(targetYear: number, month: number): number {
-  return new Date(targetYear, month, 0).getDate();
-}
+const params = new URLSearchParams(location.search);
+const today = new Date();
+const requestedYear = Number(params.get('year'));
+const requestedMonth = Number(params.get('month'));
+let year = Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : today.getFullYear();
+let month = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : today.getMonth() + 1;
 
-function mondayOffset(targetYear: number, month: number): number {
-  const sundayFirst = new Date(targetYear, month - 1, 1).getDay();
+function mondayOffset(targetYear: number, targetMonth: number): number {
+  const sundayFirst = new Date(targetYear, targetMonth - 1, 1).getDay();
   return (sundayFirst + 6) % 7;
 }
 
 function render(): void {
-  const tabs = document.getElementById('year-tabs')!;
-  tabs.hidden = years.length < 2;
-  tabs.innerHTML = years.map((item) => `<button type="button" class="category-tab" data-year="${item}" aria-pressed="${item === year}">${item}</button>`).join('');
   const todayKey = localDateKey(new Date());
-  document.getElementById('year-board')!.innerHTML = Array.from({ length: 12 }, (_, index) => {
-    const month = index + 1;
-    const offset = mondayOffset(year, month);
-    const days = daysInMonth(year, month);
-    let monthCount = 0;
-    const cells = [
-      ...Array.from({ length: offset }, () => '<span class="day-pad"></span>'),
-      ...Array.from({ length: days }, (_, dayIndex) => {
-        const day = dayIndex + 1;
-        const key = `${year}-${pad(month)}-${pad(day)}`;
-        const hits = byDay.get(key) || [];
-        monthCount += hits.length;
-        const today = key === todayKey ? ' is-today' : '';
-        if (!hits.length) return `<span class="day-cell${today}"><small>${day}</small></span>`;
-        const latest = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt))[0];
-        const mood = moodById.get(latest.log.mood);
-        const count = hits.length > 1 ? `<em>${hits.length}</em>` : '';
-        return `<button type="button" class="day-cell is-lit${today}" data-day="${key}" style="--ink:${mood?.color || '#1c1915'};--bg:${mood?.bg || '#f8efe4'}" aria-label="${month}月${day}日，${hits.length} 枚印章"><b>${mood?.mark || '印'}</b><small>${day}</small>${count}</button>`;
-      }),
-    ].join('');
-    return `<section class="cal-month"><header><h2>${month}月</h2><p>${monthCount} 枚</p></header><div class="cal-week" aria-hidden="true">${weekdays.map((label) => `<span>${label}</span>`).join('')}</div><div class="cal-grid">${cells}</div></section>`;
-  }).join('');
+  const days = daysInMonth(year, month);
+  const offset = mondayOffset(year, month);
+  let monthCount = 0;
+  const cells = [
+    ...Array.from({ length: offset }, () => '<span class="day-pad"></span>'),
+    ...Array.from({ length: days }, (_, dayIndex) => {
+      const day = dayIndex + 1;
+      const key = `${year}-${pad(month)}-${pad(day)}`;
+      const hits = byDay.get(key) || [];
+      monthCount += hits.length;
+      const todayClass = key === todayKey ? ' is-today' : '';
+      if (!hits.length) return `<span class="day-cell${todayClass}"><small>${day}</small></span>`;
+      const latest = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt))[0];
+      const mood = moodById.get(latest.log.mood);
+      const count = hits.length > 1 ? `<em>${hits.length}</em>` : '';
+      return `<button type="button" class="day-cell is-lit${todayClass}" data-day="${key}" style="--ink:${mood?.color || '#1c1915'};--bg:${mood?.bg || '#f8efe4'}" aria-label="${month}月${day}日，${hits.length} 枚印章"><b>${mood?.mark || '印'}</b><small>${day}</small>${count}</button>`;
+    }),
+  ].join('');
+  document.getElementById('month-label')!.textContent = `${year}年${month}月`;
+  document.getElementById('month-count')!.textContent = `${monthCount} 枚 · ${days} 天`;
+  document.getElementById('month-grid')!.innerHTML = cells;
+  history.replaceState(null, '', `${base}stamps.html?year=${year}&month=${month}`);
 }
 
-document.getElementById('year-tabs')!.addEventListener('click', (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-year]');
-  if (!button?.dataset.year) return;
-  year = Number(button.dataset.year);
+function move(delta: number): void {
+  const next = shiftMonth(year, month, delta);
+  year = next.year;
+  month = next.month;
   render();
-});
+}
 
-document.getElementById('year-board')!.addEventListener('click', (event) => {
+document.getElementById('month-prev')!.addEventListener('click', () => move(-1));
+document.getElementById('month-next')!.addEventListener('click', () => move(1));
+
+document.getElementById('month-grid')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-day]');
   if (!button?.dataset.day) return;
   const hits = byDay.get(button.dataset.day) || [];

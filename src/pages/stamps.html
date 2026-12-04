@@ -15,11 +15,18 @@
     <div class="workspace">
       <main id="main" class="page-wrap" tabindex="-1">
         <div class="page-head">
-          <div><span class="eyebrow">STAMPS</span><h1>印章墙</h1><p id="stamp-copy">一年十二个月铺开。盖过章的日子会亮起来，能看出这一天盖了几枚。</p></div>
+          <div><span class="eyebrow">STAMPS</span><h1>印章墙</h1><p id="stamp-copy">一次看一个月。左右切换年份和月份，盖过章的日子会亮起来。</p></div>
           <a class="btn btn-secondary" href="journal.html">去看手账</a>
         </div>
-        <div class="category-tabs" id="year-tabs" aria-label="年份"></div>
-        <div id="year-board" class="year-board"></div>
+        <section class="cal-sheet" aria-labelledby="month-label">
+          <div class="month-switch">
+            <button class="month-nav" id="month-prev" type="button" aria-label="上个月">‹</button>
+            <div><h2 id="month-label">这个月</h2><p id="month-count"></p></div>
+            <button class="month-nav" id="month-next" type="button" aria-label="下个月">›</button>
+          </div>
+          <div class="cal-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div id="month-grid" class="cal-grid"></div>
+        </section>
       </main>
       <footer class="site-footer" data-site-footer></footer>
     </div>
