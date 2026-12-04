@@ -40,6 +40,22 @@ test('modal traps focus, makes background inert, and restores focus', async () =
   assert.equal(doc.activeElement, trigger);
 });
 
+test('theme shortcuts, sorting, and view switching work', async () => {
+  const dom = await loadApp();
+  const doc = dom.window.document;
+  assert.equal(doc.querySelectorAll('.theme-quick-link').length, 5);
+
+  doc.querySelector('.theme-quick-link').click();
+  assert.equal(doc.querySelectorAll('.exp-card').length, 6);
+  assert.ok(doc.querySelector('.index-tab.is-active').textContent.includes('感官重启'));
+
+  doc.getElementById('sort-select').value = 'todo';
+  doc.getElementById('sort-select').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  doc.querySelector('.view-btn[data-view="list"]').click();
+  assert.ok(doc.getElementById('experiments-grid').classList.contains('is-list-view'));
+  assert.equal(doc.querySelector('.view-btn[data-view="list"]').getAttribute('aria-pressed'), 'true');
+});
+
 test('backup import asks for confirmation before replacing data', async () => {
   const dom = await loadApp();
   const doc = dom.window.document;

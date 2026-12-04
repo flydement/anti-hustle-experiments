@@ -50,6 +50,8 @@ const state = {
   filterCategory: 'all',
   filterStatus: 'all',
   searchQuery: '',
+  sortMode: 'default',
+  viewMode: 'grid',
   activeExpId: null,
   drawnExpId: null,
   isDrawing: false,
@@ -70,6 +72,9 @@ const state = {
 const dom = {
   // Hero & Stamp Wall
   btnDrawRandom: document.getElementById('btn-draw-random'),
+  btnMobileDraw: document.getElementById('btn-mobile-draw'),
+  btnThemeSurprise: document.getElementById('btn-theme-surprise'),
+  themeQuickLinks: document.getElementById('theme-quick-links'),
   btnHeaderCustom: document.getElementById('btn-header-custom'),
   heroStatusLine: document.getElementById('hero-status-line'),
   heroCompletedCount: document.getElementById('hero-completed-count'),
@@ -94,6 +99,8 @@ const dom = {
   categoryTabs: document.getElementById('category-tabs'),
   statusFilterGroup: document.getElementById('status-filter-group'),
   searchInput: document.getElementById('search-input'),
+  sortSelect: document.getElementById('sort-select'),
+  viewSwitch: document.querySelector('.view-switch'),
   resultsCount: document.getElementById('results-count'),
   experimentsGrid: document.getElementById('experiments-grid'),
   emptyCatalog: document.getElementById('empty-catalog'),
@@ -491,9 +498,42 @@ function renderCategoryTabs() {
   dom.categoryTabs.appendChild(fragment);
 }
 
+function renderThemeQuickLinks() {
+  const fragment = document.createDocumentFragment();
+  for (const category of Object.values(CATEGORIES)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'theme-quick-link';
+    button.style.setProperty('--theme-ink', category.color);
+    button.style.setProperty('--theme-soft', category.softBg);
+    button.innerHTML = `<span class="theme-quick-glyph" aria-hidden="true">${category.glyph}</span><span>${escapeHtml(category.name)}</span><span class="theme-quick-arrow" aria-hidden="true">↗</span>`;
+    button.addEventListener('click', () => {
+      state.filterCategory = category.id;
+      state.filterStatus = 'all';
+      state.searchQuery = '';
+      dom.searchInput.value = '';
+      syncStatusTabsUI();
+      renderCategoryTabs();
+      renderExperimentsGrid();
+      document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    fragment.appendChild(button);
+  }
+  dom.themeQuickLinks.replaceChildren(fragment);
+}
+
+function syncViewUI() {
+  dom.experimentsGrid.classList.toggle('is-list-view', state.viewMode === 'list');
+  dom.viewSwitch.querySelectorAll('.view-btn').forEach((button) => {
+    const active = button.dataset.view === state.viewMode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
 function getFilteredExperiments() {
   const q = state.searchQuery.trim().toLowerCase();
-  return getAllExperiments().filter((exp) => {
+  const list = getAllExperiments().filter((exp) => {
     if (state.filterCategory !== 'all' && exp.category !== state.filterCategory) {
       return false;
     }
@@ -519,6 +559,14 @@ function getFilteredExperiments() {
     }
     return true;
   });
+
+  if (state.sortMode === 'todo') {
+    return list.sort((a, b) => Number(Boolean(state.logs[a.id])) - Number(Boolean(state.logs[b.id])));
+  }
+  if (state.sortMode === 'happy') {
+    return list.sort((a, b) => (Number(state.logs[b.id]?.happiness) || 0) - (Number(state.logs[a.id]?.happiness) || 0));
+  }
+  return list;
 }
 
 function renderExperimentsGrid() {
@@ -553,6 +601,7 @@ function renderExperimentsGrid() {
     ]
       .filter(Boolean)
       .join(' ');
+    card.style.setProperty('--cat-ink', cat.color);
     card.setAttribute('role', 'listitem');
     card.setAttribute('tabindex', '0');
     card.setAttribute('aria-label', `${code} ${exp.title}`);
@@ -1687,6 +1736,8 @@ function renderAll() {
   const stats = computeStats();
   renderHeroAndStampWall(stats);
   renderCategoryTabs();
+  renderThemeQuickLinks();
+  syncViewUI();
   renderExperimentsGrid();
   renderReport(stats);
 }
@@ -1702,6 +1753,11 @@ function schedulePosterRender() {
 function bindEvents() {
   // Random draw buttons
   dom.btnDrawRandom.addEventListener('click', startRandomDraw);
+  dom.btnMobileDraw.addEventListener('click', () => {
+    document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+    startRandomDraw();
+  });
+  dom.btnThemeSurprise.addEventListener('click', startRandomDraw);
   dom.btnDrawAgain.addEventListener('click', startRandomDraw);
   dom.btnDrawOpen.addEventListener('click', () => {
     if (state.drawnExpId) openExperimentModal(state.drawnExpId);
@@ -1720,10 +1776,22 @@ function bindEvents() {
     renderExperimentsGrid();
   });
 
-  // Search input
+  // Search, sort, and view controls
   dom.searchInput.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     renderExperimentsGrid();
+  });
+
+  dom.sortSelect.addEventListener('change', (e) => {
+    state.sortMode = e.target.value;
+    renderExperimentsGrid();
+  });
+
+  dom.viewSwitch.addEventListener('click', (e) => {
+    const button = e.target.closest('.view-btn');
+    if (!button) return;
+    state.viewMode = button.dataset.view === 'list' ? 'list' : 'grid';
+    syncViewUI();
   });
 
   dom.btnResetFilters.addEventListener('click', () => {

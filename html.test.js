@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
@@ -20,6 +20,14 @@ test('every DOM id referenced by app.js exists in the page', () => {
   const ids = [...app.matchAll(/getElementById\('([^']+)'\)/g)].map((match) => match[1]);
   for (const id of ids) {
     assert.ok(dom.window.document.getElementById(id), `Missing element: ${id}`);
+  }
+});
+
+test('local illustration assets exist and every image has alt text', () => {
+  const dom = new JSDOM(html);
+  for (const image of dom.window.document.querySelectorAll('img[src^="assets/"]')) {
+    assert.ok(existsSync(new URL(image.getAttribute('src'), import.meta.url)), `Missing image: ${image.src}`);
+    assert.ok(image.getAttribute('alt'), 'Illustrations need descriptive alt text');
   }
 });
 

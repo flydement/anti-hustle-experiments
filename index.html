@@ -6,13 +6,17 @@
   <title>反效率 30 天微小生活实验 · 无用快乐实验室 | Anti-Hustle Life Lab</title>
   <meta name="description" content="无用快乐实验室（Anti-Hustle Life Lab）：30 天精心策展的「反效率」微小生活实验。随机抽签、沉浸式田野手账打卡、情绪印章记录与 Risograph 风格松弛报告海报生成。" />
   <meta name="theme-color" content="#F7F4EC" />
+  <meta name="color-scheme" content="light" />
+  <link rel="preload" as="image" href="assets/hero-still-life.webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F7F4EC'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23DC5B42' stroke-width='3' stroke-dasharray='4 3'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='22' font-family='serif' fill='%231F2B24'%3E闲%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="enhancements.css" />
 </head>
 <body>
+  <a class="skip-link" href="#catalog-section">跳到实验目录</a>
   <!-- Subtle SVG paper fiber grain overlay (purely tactile print texture, pointer-events: none) -->
   <svg class="paper-grain-defs" aria-hidden="true" width="0" height="0">
     <filter id="riso-paper-noise">
@@ -41,8 +45,8 @@
 
       <div class="hero-spread">
         <div class="hero-editorial">
-          <p class="hero-kicker mono-code">无用快乐实验室 · FIELD NOTEBOOK FOR UNHURRIED DAYS</p>
-          <h1 class="hero-title">「反效率」30 天<br />微小生活实验</h1>
+          <p class="hero-kicker mono-code"><span class="kicker-dot" aria-hidden="true"></span>无用快乐实验室 · FIELD NOTEBOOK FOR UNHURRIED DAYS</p>
+          <h1 class="hero-title">把日子过慢一点，<br />让<span class="title-highlight">无用快乐</span>发生。</h1>
           <p class="hero-lead">
             每天允许自己郑重地浪费五到十五分钟——剥一颗橘子、给烧水壶写三行诗、给奇怪的云起名字。不换算 KPI，不追求产出，只为在田野手账里盖下一枚松弛的油墨印章。
           </p>
@@ -58,6 +62,19 @@
           <p class="hero-footnote" id="hero-status-line">
             正在加载实验室田野档案…
           </p>
+          <figure class="hero-art-card">
+            <img src="assets/hero-still-life.webp" width="900" height="900" alt="Risograph 风格插画：橘子、茶杯、绿叶与摊开的手账" fetchpriority="high" />
+            <figcaption>
+              <span class="mono-code">TODAY'S SMALL REMINDER</span>
+              <strong>不生产什么，也很好。</strong>
+            </figcaption>
+            <span class="art-sticker" aria-hidden="true">慢慢来</span>
+          </figure>
+          <div class="hero-micro-stats" aria-label="实验室特色">
+            <div><strong>30</strong><span>个微实验</span></div>
+            <div><strong>5–15</strong><span>分钟就够</span></div>
+            <div><strong>0</strong><span>个 KPI</span></div>
+          </div>
         </div>
 
         <aside class="hero-specimen-panel" aria-label="30天实验盖章进度墙">
@@ -98,6 +115,25 @@
       </div>
     </div>
   </header>
+
+  <!-- Theme Collection -->
+  <section class="theme-collection" aria-labelledby="theme-heading">
+    <div class="container theme-collection-inner">
+      <div class="theme-art">
+        <img src="assets/theme-specimens.webp" width="900" height="900" alt="眼睛、铅笔、热汤、双手与云月组成的五主题标本插画" loading="lazy" />
+        <span class="theme-art-caption mono-code">FIVE WAYS TO DO NOTHING</span>
+      </div>
+      <div class="theme-copy">
+        <span class="mono-code section-eyebrow">THE SLOW LIVING INDEX</span>
+        <h2 id="theme-heading">五种方式，<br />把自己还给生活。</h2>
+        <p>从一片橘子的气味，到一朵云的名字。挑一个此刻最想靠近的主题，不必从第一天开始。</p>
+        <div class="theme-quick-links" id="theme-quick-links">
+          <!-- Populated by app.js -->
+        </div>
+        <button type="button" class="text-link-btn" id="btn-theme-surprise">不知道选什么？让实验室替我选 <span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+  </section>
 
   <!-- Interactive Random Draw Reveal Stage -->
   <section class="draw-stage" id="draw-stage" aria-live="polite" hidden>
@@ -150,8 +186,20 @@
           <div class="toolbar-right">
             <label class="search-field" for="search-input">
               <span class="sr-only">搜索实验标题或关键词</span>
-              <input type="search" id="search-input" class="search-input" placeholder="检索实验关键词（如：橘子、云、早饭…）" autocomplete="off" />
+              <input type="search" id="search-input" class="search-input" placeholder="搜索实验、主题或手账关键词…" autocomplete="off" />
             </label>
+            <label class="sort-field">
+              <span class="sr-only">实验排序方式</span>
+              <select id="sort-select" class="sort-select">
+                <option value="default">实验室原序</option>
+                <option value="todo">待体验优先</option>
+                <option value="happy">快乐指数优先</option>
+              </select>
+            </label>
+            <div class="view-switch" role="group" aria-label="目录显示方式">
+              <button type="button" class="view-btn is-active" data-view="grid" aria-label="卡片视图" aria-pressed="true">▦</button>
+              <button type="button" class="view-btn" data-view="list" aria-label="列表视图" aria-pressed="false">☷</button>
+            </div>
             <span class="mono-code results-count" id="results-count" role="status" aria-live="polite">共 30 项</span>
           </div>
         </div>
@@ -178,6 +226,14 @@
           <div>
             <span class="mono-code section-eyebrow">ARCHIVE 02 · RELAXATION REPORT &amp; RISO PRESS</span>
             <h2 class="section-title" id="report-heading">反效率松弛报告 &amp; 纪念海报印制台</h2>
+          </div>
+        </div>
+
+        <div class="report-landscape">
+          <img src="assets/slow-landscape.webp" width="1400" height="900" alt="Risograph 风格插画：树林间的吊床、小屋、山丘与蜿蜒小路" loading="lazy" />
+          <div class="report-landscape-copy">
+            <span class="mono-code">A GENTLE REPORT, NOT A SCORECARD</span>
+            <strong>这里记录快乐，<br />不考核效率。</strong>
           </div>
         </div>
 
@@ -300,6 +356,12 @@
       </div>
     </section>
   </main>
+
+  <nav class="mobile-dock" aria-label="移动端快捷操作">
+    <a href="#catalog-section"><span aria-hidden="true">▦</span>目录</a>
+    <button type="button" id="btn-mobile-draw"><span aria-hidden="true">✧</span>抽一个</button>
+    <a href="#report-section"><span aria-hidden="true">↗</span>报告</a>
+  </nav>
 
   <footer class="site-footer">
     <div class="container footer-inner">
