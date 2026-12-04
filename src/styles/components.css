@@ -40,22 +40,21 @@
 .pager button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); }
 .pager span { color: var(--muted); font-size: 13px; }
 
-.page-wrap-calendar { width: min(1180px, calc(100% - 36px)); margin-top: 18px; }
-.cal-sheet { width: 100%; padding: 22px 26px 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); }
-.month-switch { display: flex; align-items: center; justify-content: center; gap: 28px; margin-bottom: 18px; text-align: center; }
-.month-switch h2 { margin: 0; min-width: 12rem; font-size: clamp(2rem, 4vw, 2.8rem); }
-.month-switch p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
-.month-nav { width: 52px; height: 52px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); font-size: 30px; line-height: 1; }
+.cal-sheet { width: min(100%, min(78dvh, 760px)); margin-inline: auto; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--line); border-radius: 24px; background: var(--card); }
+.month-switch { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); margin-bottom: 16px; text-align: center; }
+.month-switch h2 { margin: 0; min-width: 9rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.month-switch p { margin: 4px 0 0; color: var(--muted); font-size: clamp(13px, 1.4vw, 15px); }
+.month-nav { width: clamp(40px, 5vw, 48px); height: clamp(40px, 5vw, 48px); border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); font-size: clamp(22px, 2.4vw, 28px); line-height: 1; }
 .month-nav:hover { background: var(--paper-2); }
-.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
-.cal-week { margin-bottom: 8px; color: var(--muted); font-size: 14px; text-align: center; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 0.8vw, 10px); }
+.cal-week { margin-bottom: 6px; color: var(--muted); font-size: clamp(12px, 1.3vw, 14px); text-align: center; }
 .day-pad { aspect-ratio: 1; }
-.day-cell { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: 100%; padding: 0; border: 1px dashed var(--line-strong); border-radius: 16px; background: transparent; color: var(--muted); font: 600 18px var(--serif); }
-.day-cell small { font-family: var(--sans); font-size: 18px; }
+.day-cell { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: 100%; padding: 0; border: 1px dashed var(--line-strong); border-radius: clamp(8px, 1vw, 14px); background: transparent; color: var(--muted); font: 600 clamp(13px, 1.5vw, 18px) var(--serif); }
+.day-cell small { font-family: var(--sans); font-size: clamp(13px, 1.5vw, 18px); }
 .day-cell.is-lit { border-style: solid; border-color: var(--ink); background: var(--bg); color: var(--ink); transform: rotate(-2deg); }
-.day-cell.is-lit b { font-size: clamp(26px, 3vw, 40px); line-height: 1; }
-.day-cell.is-lit small { position: absolute; right: 8px; bottom: 6px; font-size: 13px; }
-.day-cell em { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 14px; }
+.day-cell.is-lit b { font-size: clamp(18px, 2.2vw, 30px); line-height: 1; }
+.day-cell.is-lit small { position: absolute; right: 6px; bottom: 4px; font-size: clamp(10px, 1.1vw, 13px); }
+.day-cell em { position: absolute; top: 4px; left: 6px; font-style: normal; font-size: clamp(11px, 1.2vw, 14px); }
 .day-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--persimmon); }
 
 .mood-picker { display: flex; flex-wrap: wrap; gap: 10px; }
