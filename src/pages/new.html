@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="提交你自己的无用但快乐生活实验。" />
+  <meta name="theme-color" content="#f7f4ec" />
+  <title>自创实验 · 无用快乐实验室</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="experiments">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header" data-site-header></header>
+  <main id="main" class="container page-main">
+    <div class="page-head"><div><span class="eyebrow">LAB CONTRIBUTION</span><h1>提交我的无用实验</h1><p>把你自己发现的生活松弛小动作写进实验室。无需惊艳，也不必有用，真心觉得可爱就值得收录。</p></div></div>
+    <form class="panel" id="custom-form" novalidate style="max-width:820px">
+      <div class="form-grid">
+        <div class="field"><label for="title">实验标题 *</label><input class="input" id="title" name="title" maxlength="42" required placeholder="例如：沿着地砖缝隙像跳房子一样走完回家最后五十米" /><span class="field-hint">一句具体、可执行的小事，比宏大的目标更有用。</span></div>
+        <div class="form-row">
+          <div class="field"><label for="category">所属主题</label><select class="select" id="category" name="category"></select></div>
+          <div class="field"><label for="duration">预计耗时</label><select class="select" id="duration" name="duration"><option>5 分钟</option><option>15 分钟</option><option>半小时</option><option>随时</option></select></div>
+        </div>
+        <fieldset class="fieldset"><legend>无用指数（越无用越快乐）</legend><div class="mood-picker" id="star-picker" role="radiogroup" aria-label="无用指数"></div></fieldset>
+        <div class="field"><label for="steps">具体玩法步骤（每行一步）*</label><textarea class="textarea" id="steps" name="steps" rows="5" required placeholder="1. 挑一条人少一点的路&#10;2. 只踩浅色的地砖，假装深色的是岩浆&#10;3. 走到家门口给自己鼓一下掌"></textarea></div>
+        <div class="field"><label for="why">反效率小注释</label><textarea class="textarea" id="why" rows="3" maxlength="220" placeholder="选填：写一句你觉得它为什么可爱的理由…"></textarea></div>
+        <div class="field"><label for="prompt">一个温柔的观察提问</label><input class="input" id="prompt" maxlength="80" placeholder="选填：完成后最想问自己的一个小问题" /></div>
+      </div>
+      <div class="form-actions"><a class="btn btn-ghost" href="experiments.html">暂不提交</a><button class="btn btn-primary" type="submit">加入实验室目录</button></div>
+    </form>
+  </main>
+  <footer class="site-footer" data-site-footer></footer>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./new.ts"></script>
+</body>
+</html>

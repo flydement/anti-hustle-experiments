@@ -1,12 +1,22 @@
 {
   "name": "anti-hustle-experiments",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "npm run build && node --import tsx --test tests/*.test.ts"
   },
   "devDependencies": {
-    "jsdom": "^27.0.1"
+    "jsdom": "^27.0.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }

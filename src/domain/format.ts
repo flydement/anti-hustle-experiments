@@ -1,0 +1,43 @@
+export function pad(value: number, length = 2): string {
+  return String(value).padStart(length, '0');
+}
+
+export function specimenCode(exp: { day?: number; isCustom?: boolean; customIndex?: number }): string {
+  return exp.isCustom ? `LAB ${pad(exp.customIndex || 1)}` : `DAY ${pad(exp.day || 1)}`;
+}
+
+export function stars(count: number): string {
+  const value = Math.max(1, Math.min(5, Math.round(count)));
+  return '★'.repeat(value) + '☆'.repeat(5 - value);
+}
+
+export function formatDate(iso?: string): string {
+  const date = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+}
+
+export function formatFileDate(): string {
+  return formatDate().replaceAll('.', '');
+}
+
+export function formatMinutes(minutes: number): string {
+  if (minutes <= 0) return '0 分钟';
+  if (minutes < 60) return `${minutes} 分钟`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} 小时 ${rest} 分` : `${hours} 小时`;
+}
+
+export function escapeHtml(value: unknown): string {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}

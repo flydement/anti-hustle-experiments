@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="浏览 30 个反效率生活实验，按主题、状态与关键词筛选。" />
+  <meta name="theme-color" content="#f7f4ec" />
+  <title>实验目录 · 无用快乐实验室</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="experiments">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header" data-site-header></header>
+  <main id="main" class="container page-main">
+    <div class="page-head">
+      <div><span class="eyebrow">ARCHIVE 01 · FIELD EXPERIMENTS</span><h1>30 天无用微实验目录</h1><p>按主题、完成状态或关键词寻找下一件想做的小事。筛选条件会保存在网址中，方便分享与返回。</p></div>
+      <a class="btn btn-secondary" href="new.html">+ 提交我的实验</a>
+    </div>
+    <section class="filter-panel" aria-label="实验筛选">
+      <div class="filter-top">
+        <label class="search-box"><span class="sr-only">搜索实验</span><input class="input" id="search" type="search" placeholder="搜索标题、主题或手账关键词…" autocomplete="off" /></label>
+        <label><span class="sr-only">排序方式</span><select class="select" id="sort"><option value="default">实验室原序</option><option value="todo">待体验优先</option><option value="happy">快乐指数优先</option></select></label>
+        <div class="view-switch" role="group" aria-label="显示方式"><button type="button" data-view="grid" aria-label="卡片视图" aria-pressed="true">▦</button><button type="button" data-view="list" aria-label="列表视图" aria-pressed="false">☷</button></div>
+      </div>
+      <div class="filter-bottom">
+        <nav class="category-tabs" id="category-tabs" aria-label="按主题筛选"></nav>
+        <div class="status-tabs" id="status-tabs" role="group" aria-label="按完成状态筛选"><button type="button" data-status="all" aria-pressed="true">全部</button><button type="button" data-status="todo" aria-pressed="false">待体验</button><button type="button" data-status="done" aria-pressed="false">已完成</button></div>
+      </div>
+    </section>
+    <div class="results-line"><span id="results-count" role="status" aria-live="polite"></span><button class="text-link" id="reset-filters" type="button" hidden>清除筛选</button></div>
+    <section class="experiment-grid" id="experiment-grid" aria-label="实验结果"></section>
+    <div class="empty-state" id="empty-state" hidden><span class="empty-icon" aria-hidden="true">❖</span><h3>这里还没有对应的实验</h3><p>换一个关键词或主题试试，也可以亲手提交一件新的无用小事。</p><button class="btn btn-secondary" id="empty-reset" type="button">查看全部实验</button></div>
+  </main>
+  <footer class="site-footer" data-site-footer></footer>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./experiments.ts"></script>
+</body>
+</html>

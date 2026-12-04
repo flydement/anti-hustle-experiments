@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="管理无用快乐实验室的本地手账数据，导出或恢复 JSON 备份。" />
+  <meta name="theme-color" content="#f7f4ec" />
+  <title>手账数据 · 无用快乐实验室</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="data">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header" data-site-header></header>
+  <main id="main" class="container page-main">
+    <div class="page-head"><div><span class="eyebrow">ARCHIVE 04 · LOCAL FIELD NOTEBOOK</span><h1>手账数据与备份</h1><p>所有记录只保存在当前浏览器，不会上传。建议偶尔导出 JSON，换设备或清理浏览器前留一份备份。</p></div></div>
+    <div id="storage-notice"></div>
+    <div class="data-grid" style="margin-top:24px">
+      <section class="panel">
+        <div class="panel-head"><div><h2>当前手账</h2><p id="storage-summary">正在读取本地数据…</p></div></div>
+        <div class="storage-meter" aria-hidden="true"><span id="storage-fill" style="width:0%"></span></div>
+        <p class="field-hint" id="storage-bytes"></p>
+        <div class="backup-actions"><button class="btn btn-primary" id="export" type="button">导出手账 JSON</button><button class="btn btn-secondary" id="choose-file" type="button">选择备份文件</button><input id="import-file" type="file" accept=".json,application/json" hidden /></div>
+      </section>
+      <aside class="panel">
+        <div class="panel-head"><div><h2>本地存储说明</h2></div></div>
+        <p class="muted">手账使用浏览器 localStorage 保存。无痕模式、存储空间不足或清理站点数据都可能导致记录丢失。</p>
+        <p class="muted">导入备份前会先校验格式、实验引用与编号冲突，并要求你确认合并或替换。</p>
+        <a class="text-link" href="experiments.html">先去目录盖一枚印章 →</a>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer" data-site-footer></footer>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./data.ts"></script>
+</body>
+</html>

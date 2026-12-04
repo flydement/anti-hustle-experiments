@@ -3,6 +3,8 @@
  * 「反效率」30 天微小生活实验 · 策展实验库与分类配置
  */
 
+import type { Category, CategoryId, Experiment, Mood } from '../types';
+
 export const CATEGORIES = {
   sensory: {
     id: 'sensory',
@@ -49,7 +51,7 @@ export const CATEGORIES = {
     softBg: '#E8F2EB',
     glyph: '❖',
   },
-};
+} satisfies Record<CategoryId, Category>;
 
 export const MOOD_STAMPS = [
   {
@@ -97,7 +99,7 @@ export const MOOD_STAMPS = [
     bg: '#F9EAE5',
     mark: '愈',
   },
-];
+] satisfies Mood[];
 
 export const MANIFESTOS = [
   '允许自己每天浪费十五分钟，在没有任何 KPI 的地方悄悄开花。',
@@ -106,7 +108,7 @@ export const MANIFESTOS = [
   '今天没有变得更高效，但我认真听见了风声，这就足够算数。',
 ];
 
-export const DURATION_OPTIONS = ['5 分钟', '15 分钟', '半小时', '随时'];
+export const DURATION_OPTIONS = ['5 分钟', '15 分钟', '半小时', '随时'] as const;
 
 /**
  * 30 Curated Micro-Experiments (DAY 01 ~ DAY 30)
@@ -593,4 +595,4 @@ export const CURATED_EXPERIMENTS = [
     why: '如果每一天只用“完成了多少任务”来结算，人生很容易沦为一张永远划不完的账单。给无用的小确幸颁一个奖，你就会发现，原来自己每天都在悄悄收藏发光的鹅卵石。',
     prompt: '今晚的“最无用但值得记住奖”颁给了哪个瞬间？你的颁奖词是什么？',
   },
-];
+] satisfies Experiment[];
