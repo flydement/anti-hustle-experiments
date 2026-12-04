@@ -4,6 +4,7 @@
  */
 
 import type { Category, CategoryId, Experiment, Mood } from '../types';
+import { YEAR_LIBRARY } from './year-library';
 
 export const CATEGORIES = {
   sensory: {
@@ -155,11 +156,26 @@ export const MANIFESTOS = [
 
 export const DURATION_OPTIONS = ['5 分钟', '15 分钟', '半小时', '随时'] as const;
 
+export const MONTHS = [
+  { id: 1, name: '一月', theme: '窗边还留着冷光' },
+  { id: 2, name: '二月', theme: '灯下把日子焐热' },
+  { id: 3, name: '三月', theme: '风里开始有绿意' },
+  { id: 4, name: '四月', theme: '雨把街道洗软' },
+  { id: 5, name: '五月', theme: '白昼慢慢变长' },
+  { id: 6, name: '六月', theme: '潮气和长黄昏' },
+  { id: 7, name: '七月', theme: '树荫是一间房' },
+  { id: 8, name: '八月', theme: '热夜里把步子放慢' },
+  { id: 9, name: '九月', theme: '桂花和早起的凉' },
+  { id: 10, name: '十月', theme: '叶子开始交代季节' },
+  { id: 11, name: '十一月', theme: '天色暗得比人早' },
+  { id: 12, name: '十二月', theme: '灯火把长夜圈起来' },
+] as const;
+
 /**
  * 30 Curated Micro-Experiments (DAY 01 ~ DAY 30)
  * Balanced evenly across 5 themes (6 per theme), interleaved for daily variety.
  */
-export const CURATED_EXPERIMENTS = [
+const CORE_EXPERIMENTS = [
   {
     id: 'exp-01',
     day: 1,
@@ -641,3 +657,8 @@ export const CURATED_EXPERIMENTS = [
     prompt: '今晚的“最无用但值得记住奖”颁给了哪个瞬间？你的颁奖词是什么？',
   },
 ] satisfies Experiment[];
+
+export const CURATED_EXPERIMENTS: Experiment[] = [
+  ...CORE_EXPERIMENTS.map((exp) => ({ ...exp, month: ((exp.day - 1) % 12) + 1 })),
+  ...YEAR_LIBRARY,
+];

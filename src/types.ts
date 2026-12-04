@@ -25,6 +25,8 @@ export interface Mood {
 export interface Experiment {
   id: string;
   day?: number;
+  /** 1–12，策展实验所属的月份。 */
+  month?: number;
   isCustom?: boolean;
   customIndex?: number;
   title: string;

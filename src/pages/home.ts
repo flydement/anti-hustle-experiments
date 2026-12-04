@@ -61,7 +61,7 @@ function render(): void {
       </figure>
     </div>
     <section class="stat-row" aria-label="进度概览">
-      <a class="stat" href="${base}stamps.html"><span>策展进度</span><strong>${stats.curatedDoneCount}<small>/30</small></strong><i style="width:${percent}%"></i></a>
+      <a class="stat" href="${base}stamps.html"><span>策展进度</span><strong>${stats.curatedDoneCount}<small>/${CURATED_EXPERIMENTS.length}</small></strong><i style="width:${percent}%"></i></a>
       <a class="stat" href="${base}report.html"><span>平均快乐</span><strong>${stats.totalDone ? stats.avgHappiness.toFixed(1) : '—'}</strong></a>
       <a class="stat" href="${base}experiments.html?status=saved"><span>想做</span><strong>${state.savedIds.length}</strong></a>
     </section>

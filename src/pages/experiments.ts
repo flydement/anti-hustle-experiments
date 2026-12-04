@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
 import { CATALOG_PAGE_SIZE, filterExperiments, readCatalogQuery, toggleSaved, writeCatalogQuery, type CatalogQuery } from '../domain/experiments';
 import { paginate } from '../domain/paging';
 import { saveState } from '../state/store';
@@ -18,6 +18,7 @@ const reset = document.getElementById('reset-filters') as HTMLButtonElement;
 let searchTimer = 0;
 search.value = query.q;
 sort.value = query.sort;
+document.getElementById('library-intro')!.textContent = `馆藏现有 ${CURATED_EXPERIMENTS.length} 件策展实验，覆盖十二个月、五种类型。你写的也会出现在这里，一次看九件。`;
 
 function syncControls(): void {
   document.getElementById('category-tabs')!.innerHTML = [

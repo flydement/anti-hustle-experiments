@@ -1,4 +1,4 @@
-import { CURATED_EXPERIMENTS, MANIFESTOS, MOOD_STAMPS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS, MONTHS, MOOD_STAMPS } from '../data/experiments';
 import { formatDate, formatMinutes, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
 import type { LabState } from '../types';
@@ -90,7 +90,7 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   ctx.fillStyle = '#fbf8f2';
   ctx.fillRect(X, metricsY, innerW, 126);
   const metricItems = [
-    ['已完成实验', `${stats.curatedDoneCount} / 30`, `虚度 ${formatMinutes(stats.totalMinutes)}`],
+    ['已完成实验', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, `虚度 ${formatMinutes(stats.totalMinutes)}`],
     ['平均快乐指数', stats.totalDone ? `${stats.avgHappiness.toFixed(1)} / 10` : '— / 10', '每一次真实打分'],
     ['高频情绪印章', stats.topMood?.label || '待盖章', stats.topMood ? `出现 ${stats.topMoodCount} 次` : '十种心情待解锁'],
   ];
@@ -104,34 +104,43 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   });
 
   const gridY = metricsY + 162;
-  ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`; ctx.fillText('30 天松弛印章阵列', X, gridY);
+  ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`; ctx.fillText('十二个月的印章', X, gridY);
   const cellW = (innerW - 12 * 5) / 6;
-  const cellH = 82;
-  CURATED_EXPERIMENTS.forEach((exp, index) => {
+  const cellH = 92;
+  MONTHS.forEach((month, index) => {
+    const items = CURATED_EXPERIMENTS.filter((exp) => exp.month === month.id);
+    const done = items.filter((exp) => state.logs[exp.id]).length;
     const x = X + (index % 6) * (cellW + 12);
     const y = gridY + 42 + Math.floor(index / 6) * (cellH + 12);
-    const log = state.logs[exp.id];
-    const mood = log ? moodById.get(log.mood) : null;
-    ctx.fillStyle = mood?.bg || '#fbf8f2';
+    ctx.fillStyle = done ? '#f8efe4' : '#fbf8f2';
     ctx.fillRect(x, y, cellW, cellH);
-    ctx.strokeStyle = mood?.color || 'rgba(28,25,21,0.22)';
-    ctx.lineWidth = mood ? 2 : 1;
-    if (!mood) ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = done ? '#e25d32' : 'rgba(28,25,21,0.22)';
+    ctx.lineWidth = done ? 2 : 1;
+    if (!done) ctx.setLineDash([4, 4]);
     ctx.strokeRect(x, y, cellW, cellH);
     ctx.setLineDash([]);
-    ctx.fillStyle = mood?.color || '#8a8175';
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = `600 12px ${mono}`;
-    ctx.fillText(`D${String(exp.day).padStart(2, '0')}`, x + 8, y + 7);
-    if (mood && log) {
-      ctx.textAlign = 'right'; ctx.fillText(`${log.happiness}/10`, x + cellW - 8, y + 7);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 22px ${serif}`; ctx.fillText(mood.mark, x + cellW / 2, y + 50);
-    } else {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `500 17px ${mono}`; ctx.fillText(String(exp.day).padStart(2, '0'), x + cellW / 2, y + cellH / 2);
-    }
+    ctx.fillStyle = '#6d6458'; ctx.font = `600 13px ${mono}`;
+    ctx.fillText(month.name, x + 10, y + 12);
+    ctx.fillStyle = '#1c1915'; ctx.font = `700 26px ${serif}`;
+    ctx.fillText(`${done}/${items.length}`, x + 10, y + 40);
   });
 
-  const noteY = gridY + 42 + 5 * cellH + 4 * 12 + 34;
+  const typeY = gridY + 42 + 2 * cellH + 12 + 28;
+  ctx.fillStyle = '#1c1915'; ctx.font = `700 23px ${serif}`; ctx.fillText('五种类型', X, typeY);
+  Object.values(CATEGORIES).forEach((category, index) => {
+    const items = CURATED_EXPERIMENTS.filter((exp) => exp.category === category.id);
+    const done = items.filter((exp) => state.logs[exp.id]).length;
+    const y = typeY + 40 + index * 36;
+    const width = items.length ? (done / items.length) * (innerW - 150) : 0;
+    ctx.fillStyle = '#6d6458'; ctx.font = `500 14px ${sans}`; ctx.textAlign = 'left';
+    ctx.fillText(category.name, X, y);
+    ctx.fillStyle = '#efe7da'; ctx.fillRect(X + 92, y + 2, innerW - 150, 12);
+    ctx.fillStyle = category.color; ctx.fillRect(X + 92, y + 2, width, 12);
+    ctx.fillStyle = '#1c1915'; ctx.fillText(`${done}/${items.length}`, X + innerW - 48, y);
+  });
+
+  const noteY = typeY + 40 + 5 * 36 + 28;
   const noteH = 250;
   let featured = options.featuredNoteId ? stats.donePairs.find((pair) => pair.exp.id === options.featuredNoteId) : null;
   featured ||= stats.donePairs.find((pair) => pair.log.note) || stats.donePairs[0] || null;
