@@ -15,8 +15,8 @@
     <div class="workspace">
       <main id="main" class="page-wrap" tabindex="-1">
         <div class="page-head">
-          <div><span class="eyebrow">LIBRARY</span><h1>馆藏</h1><p>一次看九件。筛完的条件会留在网址里，返回时还在。</p></div>
-          <a class="btn btn-secondary" href="studio.html">我的实验</a>
+          <div><span class="eyebrow">LIBRARY</span><h1>馆藏</h1><p>策展实验和你写的小事都在这里，一次看九件。</p></div>
+          <div class="page-actions"><a class="btn btn-primary" href="new.html">写进馆藏</a><a class="btn btn-secondary" href="studio.html">管理工坊</a></div>
         </div>
         <section class="filter-panel" aria-label="实验筛选">
           <div class="filter-top">
@@ -26,13 +26,21 @@
           </div>
           <div class="filter-bottom">
             <nav class="category-tabs" id="category-tabs" aria-label="按主题筛选"></nav>
-            <div class="status-tabs" id="status-tabs" role="group" aria-label="按状态筛选"><button type="button" data-status="all" aria-pressed="true">全部</button><button type="button" data-status="todo" aria-pressed="false">待体验</button><button type="button" data-status="done" aria-pressed="false">已完成</button><button type="button" data-status="saved" aria-pressed="false">想做</button></div>
+            <div class="status-tabs" id="status-tabs" role="group" aria-label="按状态筛选"><button type="button" data-status="all" aria-pressed="true">全部</button><button type="button" data-status="todo" aria-pressed="false">待体验</button><button type="button" data-status="done" aria-pressed="false">已完成</button><button type="button" data-status="saved" aria-pressed="false">想做</button><button type="button" data-status="custom" aria-pressed="false">自创</button></div>
           </div>
+        </section>
+        <section class="custom-invite" id="custom-invite" hidden>
+          <p>馆藏也可以收你自己的小事。写好之后会出现在这里，也能被抽进今天。</p>
+          <a class="btn btn-primary" href="new.html">写一件</a>
+        </section>
+        <section class="custom-shelf" id="custom-shelf" hidden>
+          <div class="custom-shelf-head"><h2>我写进馆藏的</h2><a class="text-link" id="custom-shelf-more" href="experiments.html?status=custom">查看全部自创</a></div>
+          <div class="experiment-grid" id="custom-shelf-list"></div>
         </section>
         <div class="results-line"><span id="results-count" role="status" aria-live="polite"></span><button class="text-link" id="reset-filters" type="button" hidden>清除筛选</button></div>
         <section class="experiment-grid" id="experiment-grid" aria-label="实验结果"></section>
         <div id="pager-slot"></div>
-        <div class="empty-state" id="empty-state" hidden><h3>这里没有对应的实验</h3><p>换个词，或者去工坊写一件新的。</p><button class="btn btn-secondary" id="empty-reset" type="button">查看全部</button></div>
+        <div class="empty-state" id="empty-state" hidden><h3 id="empty-title">这里没有对应的实验</h3><p id="empty-copy">换个词，或者写一件新的。</p><div class="page-actions"><button class="btn btn-secondary" id="empty-reset" type="button">查看全部</button><a class="btn btn-primary" id="empty-write" href="new.html" hidden>写进馆藏</a></div></div>
       </main>
       <footer class="site-footer" data-site-footer></footer>
     </div>

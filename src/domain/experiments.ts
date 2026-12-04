@@ -13,7 +13,7 @@ export const CATALOG_PAGE_SIZE = 9;
 export const JOURNAL_PAGE_SIZE = 6;
 export const STUDIO_PAGE_SIZE = 8;
 
-export type StatusFilter = 'all' | 'todo' | 'done' | 'saved';
+export type StatusFilter = 'all' | 'todo' | 'done' | 'saved' | 'custom';
 export type SortMode = 'default' | 'todo' | 'happy';
 export type ViewMode = 'grid' | 'list';
 
@@ -86,6 +86,7 @@ export function filterExperiments(state: LabState, query: CatalogQuery): Experim
     if (query.status === 'done' && !done) return false;
     if (query.status === 'todo' && done) return false;
     if (query.status === 'saved' && !saved.has(exp.id)) return false;
+    if (query.status === 'custom' && !exp.isCustom) return false;
     if (!keyword) return true;
     const log = state.logs[exp.id];
     return [exp.title, exp.why, exp.prompt, exp.duration, categoryName(exp.category), specimenCode(exp), log?.note || '']
@@ -111,7 +112,7 @@ export function readCatalogQuery(search = window.location.search): Required<Cata
   const page = Number(params.get('page'));
   return {
     category: category && (category === 'all' || Object.hasOwn(CATEGORIES, category)) ? category as CategoryId | 'all' : 'all',
-    status: status === 'todo' || status === 'done' || status === 'saved' ? status : 'all',
+    status: status === 'todo' || status === 'done' || status === 'saved' || status === 'custom' ? status : 'all',
     q: params.get('q') || '',
     sort: sort === 'todo' || sort === 'happy' ? sort : 'default',
     view: view === 'list' ? 'list' : 'grid',

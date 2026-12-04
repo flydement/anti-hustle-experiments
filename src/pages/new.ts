@@ -39,7 +39,7 @@ if (!DURATION_OPTIONS.includes(duration.value as Experiment['duration'])) durati
 
 function renderStars(focus = false): void {
   picker.innerHTML = Array.from({ length: 5 }, (_, index) => index + 1).map((value) => `
-    <label class="mood-option"><input type="radio" name="uselessness" value="${value}" ${value === uselessness ? 'checked' : ''} /><span><b>${'★'.repeat(value)}</b>${value}</span></label>`).join('');
+    <label class="star-choice"><input type="radio" name="uselessness" value="${value}" ${value === uselessness ? 'checked' : ''} /><span><strong>${value}</strong><i>${'<em>★</em>'.repeat(value)}</i></span></label>`).join('');
   if (focus) (picker.querySelector(`input[value="${uselessness}"]`) as HTMLInputElement).focus();
 }
 renderStars();

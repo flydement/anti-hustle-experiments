@@ -39,12 +39,33 @@ function render(): void {
   const filtered = filterExperiments(state, query);
   const page = paginate(filtered, query.page, CATALOG_PAGE_SIZE);
   query.page = page.page;
+  const unfiltered = query.category === 'all' && query.status === 'all' && !query.q && query.sort === 'default';
+  const customs = state.customExperiments;
+  const shelf = document.getElementById('custom-shelf')!;
+  const invite = document.getElementById('custom-invite')!;
+  if (unfiltered && page.page === 1 && customs.length) {
+    shelf.hidden = false;
+    invite.hidden = true;
+    document.getElementById('custom-shelf-list')!.innerHTML = customs.slice(0, 3).map((exp) => experimentCard(exp, state)).join('');
+    document.getElementById('custom-shelf-more')!.hidden = customs.length <= 3;
+  } else if (unfiltered && page.page === 1) {
+    shelf.hidden = true;
+    invite.hidden = false;
+  } else {
+    shelf.hidden = true;
+    invite.hidden = true;
+  }
   document.getElementById('results-count')!.textContent = page.total ? `第 ${page.start}–${page.end} 项，共 ${page.total} 项` : '没有匹配的实验';
   grid.innerHTML = page.items.map((exp) => experimentCard(exp, state)).join('');
   document.getElementById('pager-slot')!.innerHTML = pager(page.page, page.pages);
   grid.hidden = page.total === 0;
   empty.hidden = page.total !== 0;
-  reset.hidden = query.category === 'all' && query.status === 'all' && !query.q && query.sort === 'default' && query.view === 'grid';
+  const bareCustom = query.status === 'custom' && query.category === 'all' && !query.q;
+  document.getElementById('empty-title')!.textContent = bareCustom ? '馆藏里还没有你写的实验' : '这里没有对应的实验';
+  document.getElementById('empty-copy')!.textContent = bareCustom ? '写一件只属于你的小事，它会留在馆藏里，也能被抽进今天。' : '换个词，或者写一件新的。';
+  (document.getElementById('empty-reset') as HTMLButtonElement).hidden = bareCustom;
+  (document.getElementById('empty-write') as HTMLAnchorElement).hidden = !bareCustom;
+  reset.hidden = unfiltered && query.view === 'grid';
   writeCatalogQuery(query);
 }
 
@@ -94,7 +115,7 @@ document.getElementById('pager-slot')!.addEventListener('click', (event) => {
   scrollContent();
 });
 
-grid.addEventListener('click', (event) => {
+document.getElementById('main')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-save]');
   if (!button?.dataset.save) return;
   const id = button.dataset.save;
