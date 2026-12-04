@@ -10,7 +10,6 @@
   .notebook { position: static; }
   .today-art { min-height: 190px; }
   .today-art img { height: 190px; }
-  .stamp-wall { grid-template-columns: 1fr; }
   .metric-grid { grid-template-columns: 1fr 1fr; }
   .page-head, .footer-bar, .note-item-head, .studio-row { align-items: flex-start; }
   .page-head, .footer-bar { flex-direction: column; }
@@ -39,5 +38,4 @@
   .filter-top { grid-template-columns: 1fr; }
   .mood-bar-row { grid-template-columns: 72px 1fr; }
   .mood-bar-row span:last-child { grid-column: 2; }
-  .stamp-wall { gap: 8px; }
 }

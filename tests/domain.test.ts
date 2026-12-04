@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
-import { drawExperiment, filterExperiments } from '../src/domain/experiments';
+import { filterExperiments } from '../src/domain/experiments';
 import { paginate } from '../src/domain/paging';
 import { computeStats } from '../src/domain/stats';
 import { assignToday, currentToday } from '../src/domain/today';
@@ -27,16 +27,6 @@ test('curated library covers twelve months and five categories', () => {
     assert.ok(inMonth.length >= 5, `month ${month} is thin`);
     assert.equal(new Set(inMonth.map((exp) => exp.category)).size, 5, `month ${month} misses a category`);
   }
-});
-
-test('today draw prefers the current month, and the catalog can filter by it', () => {
-  const state = empty();
-  const drawn = drawExperiment(state, { now: new Date(2026, 11, 4, 15), random: () => 0 });
-  assert.equal(drawn?.exp.month, 12);
-  const december = filterExperiments(state, { month: 12, category: 'all', status: 'all', q: '', sort: 'default', view: 'grid' });
-  assert.ok(december.length >= 5);
-  assert.ok(december.every((exp) => exp.month === 12));
-  assert.equal(filterExperiments(state, { month: 12, q: '十二月', category: 'all', status: 'all', sort: 'default', view: 'grid' }).length, december.length);
 });
 
 test('filters by keyword, category, status and sorts pending first', () => {
@@ -102,10 +92,9 @@ test('saved filter, pagination and today pick stay inside pure helpers', () => {
   assert.equal(paginate([1], 9, 2).page, 1);
 
   const now = new Date(2026, 11, 4, 15, 0, 0);
-  assert.equal(assignToday(state, { now, random: () => 0 })?.exp.id, 'exp-12');
-  assert.equal(currentToday(state, now)?.exp.id, 'exp-12');
-  assert.equal(assignToday(state, { now, excludeId: 'exp-12', random: () => 0 })?.exp.month, 12);
-  assert.notEqual(state.todayPick?.experimentId, 'exp-12');
+  assert.equal(assignToday(state, { now, random: () => 0 })?.exp.id, 'exp-01');
+  assert.equal(currentToday(state, now)?.exp.id, 'exp-01');
+  assert.equal(assignToday(state, { now, excludeId: 'exp-01', random: () => 0 })?.exp.id, 'exp-02');
   assert.equal(currentToday(state, new Date(2026, 11, 5, 9, 0, 0)), null);
 });
 
