@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="三十天策展实验的印章墙，以及自创实验的印章。" />
+  <meta name="theme-color" content="#1c1915" />
+  <title>印章 · 无用快乐实验室</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+</head>
+<body data-page="stamps">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app">
+    <header class="site-header" data-site-header></header>
+    <div class="workspace">
+      <main id="main" class="page-wrap" tabindex="-1">
+        <div class="page-head"><div><span class="eyebrow">STAMPS</span><h1>印章墙</h1><p id="stamp-copy">三十个策展实验，一格一枚。盖过的会转一个小小的角度。</p></div><a class="btn btn-secondary" href="journal.html">去看手账</a></div>
+        <figure class="page-banner"><img src="assets/theme-specimens.webp" width="900" height="900" alt="五种主题的标本插画" /></figure>
+        <section class="stamp-wall" id="stamp-wall" aria-label="三十天印章"></section>
+        <section style="margin-top:28px">
+          <div class="page-head"><div><h2>自创印章</h2><p id="custom-copy"></p></div></div>
+          <div class="stamp-wall" id="custom-wall"></div>
+          <div class="empty-state" id="custom-empty" hidden><h3>工坊还没有实验</h3><p>自己写的小事，完成后也会在这里留一格。</p><a class="btn btn-secondary" href="new.html">写一个实验</a></div>
+        </section>
+      </main>
+      <footer class="site-footer" data-site-footer></footer>
+    </div>
+  </div>
+  <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
+  <script type="module" src="./stamps.ts"></script>
+</body>
+</html>

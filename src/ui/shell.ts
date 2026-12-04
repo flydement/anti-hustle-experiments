@@ -1,47 +1,74 @@
 const BASE = import.meta.env.BASE_URL;
 
-const links = [
-  { href: `${BASE}`, label: '首页', page: 'home' },
-  { href: `${BASE}experiments.html`, label: '实验目录', page: 'experiments' },
-  { href: `${BASE}report.html`, label: '松弛报告', page: 'report' },
-  { href: `${BASE}poster.html`, label: '海报印制', page: 'poster' },
-  { href: `${BASE}data.html`, label: '手账数据', page: 'data' },
+const rooms = [
+  { href: `${BASE}`, label: '今日', page: 'home', hint: '一件小事' },
+  { href: `${BASE}experiments.html`, label: '馆藏', page: 'experiments', hint: '全部实验' },
+  { href: `${BASE}journal.html`, label: '手账', page: 'journal', hint: '写下的话' },
+  { href: `${BASE}stamps.html`, label: '印章', page: 'stamps', hint: '三十天' },
+  { href: `${BASE}report.html`, label: '洞察', page: 'report', hint: '只看统计' },
 ];
+
+const studio = [
+  { href: `${BASE}studio.html`, label: '工坊', page: 'studio' },
+  { href: `${BASE}poster.html`, label: '印册', page: 'poster' },
+  { href: `${BASE}data.html`, label: '档案', page: 'data' },
+];
+
+function navLink(item: { href: string; label: string; page: string; hint?: string }, page: string): string {
+  const current = item.page === page ? ' aria-current="page"' : '';
+  return `<a href="${item.href}"${current}><span>${item.label}</span>${item.hint ? `<small>${item.hint}</small>` : ''}</a>`;
+}
 
 export function renderShell(): void {
   const page = document.body.dataset.page || 'home';
   const header = document.querySelector('[data-site-header]');
   if (header) {
     header.innerHTML = `
-      <div class="container nav-bar">
-        <a class="brand" href="${BASE}" aria-label="无用快乐实验室首页">
+      <div class="topbar">
+        <a class="brand" href="${BASE}" aria-label="无用快乐实验室，回到今日">
           <span class="brand-mark" aria-hidden="true">闲</span>
-          <span><strong>无用快乐实验室</strong><small>ANTI-HUSTLE LIFE LAB</small></span>
+          <span><strong>无用快乐</strong><small>ANTI-HUSTLE</small></span>
         </a>
-        <nav class="main-nav" aria-label="主导航">
-          ${links.map((link) => `<a href="${link.href}" ${link.page === page ? 'aria-current="page"' : ''}>${link.label}</a>`).join('')}
-        </nav>
-        <a class="nav-cta" href="${BASE}new.html">+ 自创实验</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="side-panel">菜单</button>
+      </div>
+      <div class="side-panel" id="side-panel">
+        <p class="side-label">房间</p>
+        <nav class="side-nav" aria-label="主导航">${rooms.map((item) => navLink(item, page)).join('')}</nav>
+        <p class="side-label">工作室</p>
+        <nav class="side-nav" aria-label="工作室">${studio.map((item) => navLink(item, page)).join('')}</nav>
+        <a class="btn btn-primary side-cta" href="${BASE}new.html">写一个实验</a>
       </div>`;
+    const toggle = header.querySelector<HTMLButtonElement>('.menu-toggle');
+    toggle?.addEventListener('click', () => {
+      const open = !header.classList.contains('is-open');
+      header.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    header.querySelectorAll('a').forEach((anchor) => {
+      anchor.addEventListener('click', () => {
+        header.classList.remove('is-open');
+        toggle?.setAttribute('aria-expanded', 'false');
+      });
+    });
   }
 
   const footer = document.querySelector('[data-site-footer]');
   if (footer) {
-    footer.innerHTML = `
-      <div class="container footer-grid">
-        <div><strong>无用快乐实验室</strong><p>不生产什么，也很好。</p></div>
-        <nav aria-label="页脚导航">${links.map((link) => `<a href="${link.href}">${link.label}</a>`).join('')}</nav>
-        <p class="mono">30 MICRO-EXPERIMENTS · ZERO KPI<br />MADE FOR UNHURRIED DAYS</p>
-      </div>`;
+    footer.innerHTML = `<div class="footer-bar"><p>不生产什么，也很好。</p><p>记录只留在这台浏览器里。</p></div>`;
   }
 
   const dock = document.querySelector('[data-mobile-dock]');
   if (dock) {
-    dock.innerHTML = `
-      <a href="${BASE}experiments.html"><span aria-hidden="true">▦</span>目录</a>
-      <a class="dock-primary" href="${BASE}index.html?draw=1"><span aria-hidden="true">✧</span>抽一个</a>
-      <a href="${BASE}report.html"><span aria-hidden="true">↗</span>报告</a>`;
+    dock.innerHTML = rooms
+      .filter((item) => ['home', 'experiments', 'journal', 'report'].includes(item.page))
+      .map((item) => `<a href="${item.href}" ${item.page === page ? 'aria-current="page"' : ''}><span aria-hidden="true">${item.label.slice(0, 1)}</span>${item.label}</a>`)
+      .join('');
   }
+}
+
+export function scrollContent(): void {
+  window.scrollTo(0, 0);
+  document.getElementById('main')?.focus({ preventScroll: true });
 }
 
 export function toast(message: string, variant: 'success' | 'error' | 'info' = 'success'): void {

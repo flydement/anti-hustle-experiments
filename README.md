@@ -1,48 +1,46 @@
-# 🧪 无用快乐实验室 · Anti-Hustle Life Lab
+# 无用快乐实验室 · Anti-Hustle Life Lab
 
-一个以 **Risograph 印刷 & 植物学田野手账** 为视觉语言的 30 天反效率生活实验网站。3.0 版本使用 **Vite + TypeScript 多页架构** 重构，运行时仍是零框架的静态页面。
+一个按房间分开的 30 天反效率生活实验。4.0 仍是 **Vite + TypeScript 多页静态站**，每个功能自己一页，列表分页，数据变多时页面不会跟着变长。
 
-> 允许自己每天浪费五到十五分钟，在没有任何 KPI 的地方悄悄开花。
+> 今天只做一件小事。做完就够。
 
-## 页面与路由
+## 房间
 
-| 页面 | 路径 | 能力 |
+| 页面 | 路径 | 做什么 |
 | --- | --- | --- |
-| 首页 | `/anti-hustle-experiments/` | 今日抽签、进度环、印章墙、主题入口、推荐实验 |
-| 实验目录 | `experiments.html` | 主题/状态/关键词筛选、排序、卡片/列表视图、URL 状态同步 |
-| 实验手账 | `experiment.html?id=exp-01` | 实验步骤、田野笔记、心情印章、快乐评分、撤销/删除 |
-| 自创实验 | `new.html` | 提交个人实验，移动端也可直接访问 |
-| 松弛报告 | `report.html` | 完成统计、情绪分布、最近手账 |
-| 海报印制 | `poster.html` | 1080 × 1520 Canvas 海报预览与 PNG 导出 |
-| 手账数据 | `data.html` | 本地存储状态、JSON 导出、校验后合并/替换恢复 |
+| 今日 | `/anti-hustle-experiments/` | 每天抽一件并固定到当天，可换一件，直接开始 |
+| 馆藏 | `experiments.html` | 主题、状态、关键词、排序；每页 9 件；可标记想做 |
+| 实验 | `experiment.html?id=exp-01` | 步骤可勾选、心情印章、快乐指数、手账、上一件 / 下一件 |
+| 手账 | `journal.html` | 只看写下的话，按心情筛选，每页 6 条 |
+| 印章 | `stamps.html` | 30 天印章墙和自创印章，不再堆在首页 |
+| 洞察 | `report.html` | 进度、主题、心情和近七天，只留最近三页手账 |
+| 工坊 | `studio.html` | 管理自创实验，每页 8 件 |
+| 写实验 | `new.html` | 新建；`new.html?id=` 修改已有实验 |
+| 印册 | `poster.html` | 1080 × 1520 海报预览与 PNG |
+| 档案 | `data.html` | 导出、合并或替换恢复、清空本地手账 |
 
-## 核心能力
+## 使用上的变化
 
-- 30 个原创微实验，均匀覆盖感官重启、零门槛创作、慢节奏日常、温柔联结、诗意观察。
-- 随机抽取未完成实验；全部完成后进入重温模式。
-- 5 种心情印章、1–10 快乐指数、500 字田野笔记。
-- 自创实验新增与删除，纳入目录、抽签和统计。
-- Risograph 风格原创插画与高清纪念海报。
-- localStorage 持久化，兼容旧版 `anti_hustle_lab_v1` 数据。
-- 备份导入校验实验引用、ID 冲突、重复记录和字段类型。
-- 存储失败不会继续显示成功；表单提供字段级错误。
-- 原生 `dialog` 提供焦点约束、Esc 关闭和背景隔离。
+- 今日实验按本地日期记住，刷新不会重新乱抽。
+- 馆藏和手账分页，筛选写在网址里。
+- 想做清单、步骤勾选和今日抽签一起存在浏览器里。
+- 自创实验可以改，也可以从工坊删除。
+- 旧的 `anti_hustle_lab_v1` / `v2` 数据仍会读入。备份升到 version 3，旧备份可以导入。
 
 ## 技术结构
 
 ```text
 src/
-├── pages/          # 7 个独立 HTML 页面与页面级 TS 入口
-├── data/           # 30 个实验、主题、印章、宣言等静态数据
-├── domain/         # 筛选、随机抽取、统计、格式化等纯领域逻辑
-├── state/          # 数据校验、持久化、备份导出
-├── ui/             # 共享导航、Toast、弹窗、卡片、印章墙组件
-├── features/       # Canvas 海报渲染
-├── styles/         # 设计令牌、基础、组件、页面、响应式样式
-└── types.ts        # 全量 TypeScript 类型
-public/             # 本地 WebP 插画与 favicon
-tests/              # 领域测试与生产构建检查
+├── pages/          # 十个独立页面
+├── data/           # 30 个实验、主题、印章、宣言
+├── domain/         # 筛选、分页、今日抽签、统计
+├── state/          # 校验、合并备份、localStorage
+├── ui/             # 侧栏、卡片、分页、确认对话框
+├── features/       # 海报
+└── styles/         # 墨色侧栏 + 暖纸内容区
 ```
+
+运行时没有前端框架。GitHub Pages 直接托管 `dist/`。
 
 ## 本地开发
 
@@ -52,18 +50,14 @@ tests/              # 领域测试与生产构建检查
 npm ci
 npm run dev
 npm run typecheck
-npm run build
 npm test
 npm run preview
 ```
 
-## GitHub Pages 部署
+## GitHub Pages
 
-推送到 `main` 后，GitHub Actions 会：
+推送到 `main` 后，GitHub Actions 会安装依赖、跑测试、构建，并把 `dist/` 部署到：
 
-1. 安装锁定版本依赖；
-2. 执行 TypeScript 检查、生产构建和自动化测试；
-3. 将 `dist/` 上传为 Pages artifact；
-4. 自动部署到 `https://flydement.github.io/anti-hustle-experiments/`。
+https://flydement.github.io/anti-hustle-experiments/
 
-首次部署前，请在仓库 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。之后推送 `main` 即可自动构建、测试并发布，无需手动上传构建产物。
+仓库 **Settings → Pages → Source** 需选择 **GitHub Actions**。

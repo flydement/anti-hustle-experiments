@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-const pages = ['index', 'experiments', 'experiment', 'new', 'report', 'poster', 'data'];
+const pages = ['index', 'experiments', 'experiment', 'journal', 'stamps', 'new', 'studio', 'report', 'poster', 'data'];
 
 export default defineConfig({
   root: 'src/pages',

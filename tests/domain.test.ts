@@ -2,11 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
 import { filterExperiments } from '../src/domain/experiments';
+import { paginate } from '../src/domain/paging';
 import { computeStats } from '../src/domain/stats';
+import { assignToday, currentToday } from '../src/domain/today';
+import { applyBackup } from '../src/state/store';
 import { normalizeState, parseBackup } from '../src/state/validation';
 import type { LabState } from '../src/types';
 
-const empty = (): LabState => ({ logs: {}, customExperiments: [], prefs: { author: '研究员', manifestoIndex: 0, customManifesto: '', selectedNoteExpId: '' } });
+const empty = (): LabState => ({
+  logs: {},
+  customExperiments: [],
+  prefs: { author: '研究员', manifestoIndex: 0, customManifesto: '', selectedNoteExpId: '' },
+  savedIds: [],
+  checks: {},
+  todayPick: null,
+});
 
 test('curated library still contains 30 balanced experiments', () => {
   assert.equal(CURATED_EXPERIMENTS.length, 30);
@@ -54,4 +64,40 @@ test('backup parser validates app identity and structure', () => {
   assert.throws(() => parseBackup(JSON.stringify({ logs: {} })));
   const state = parseBackup(JSON.stringify({ app: 'anti-hustle-life-lab', version: 2, logs: {}, customExperiments: [] }));
   assert.equal(state.customExperiments.length, 0);
+  assert.deepEqual(state.savedIds, []);
+  assert.equal(state.todayPick, null);
+});
+
+test('saved filter, pagination and today pick stay inside pure helpers', () => {
+  const state = empty();
+  state.savedIds = ['exp-05'];
+  assert.equal(filterExperiments(state, { status: 'saved', category: 'all', q: '', sort: 'default', view: 'grid' }).map((exp) => exp.id).join(','), 'exp-05');
+  const page = paginate([1, 2, 3, 4, 5], 2, 2);
+  assert.deepEqual(page.items, [3, 4]);
+  assert.equal(page.pages, 3);
+  assert.equal(paginate([1], 9, 2).page, 1);
+
+  const now = new Date(2026, 11, 4, 15, 0, 0);
+  assert.equal(assignToday(state, { now, random: () => 0 })?.exp.id, 'exp-01');
+  assert.equal(currentToday(state, now)?.exp.id, 'exp-01');
+  assert.equal(assignToday(state, { now, excludeId: 'exp-01', random: () => 0 })?.exp.id, 'exp-02');
+  assert.equal(currentToday(state, new Date(2026, 11, 5, 9, 0, 0)), null);
+});
+
+test('normalization keeps wishlist, step checks and drops broken references', () => {
+  const state = normalizeState({
+    logs: {},
+    savedIds: ['exp-01', 'ghost', 'exp-01'],
+    checks: { 'exp-01': [0, 0, 99, -1], missing: [0] },
+    todayPick: { date: '2026-12-04', experimentId: 'exp-03', replay: false },
+  });
+  assert.deepEqual(state.savedIds, ['exp-01']);
+  assert.deepEqual(state.checks['exp-01'], [0]);
+  assert.equal(state.todayPick?.experimentId, 'exp-03');
+  const incoming = empty();
+  incoming.savedIds = ['exp-02'];
+  incoming.logs['exp-02'] = { completedAt: '2026-12-04T00:00:00Z', updatedAt: '2026-12-04T00:00:00Z', mood: 'calm', happiness: 7, note: '' };
+  applyBackup(state, incoming, 'merge');
+  assert.deepEqual(state.savedIds, ['exp-01', 'exp-02']);
+  assert.equal(state.logs['exp-02'].happiness, 7);
 });

@@ -51,15 +51,24 @@ export interface Preferences {
   selectedNoteExpId: string;
 }
 
+export interface TodayPick {
+  date: string;
+  experimentId: string;
+  replay: boolean;
+}
+
 export interface LabState {
   logs: Record<string, LogEntry>;
   customExperiments: Experiment[];
   prefs: Preferences;
+  savedIds: string[];
+  checks: Record<string, number[]>;
+  todayPick: TodayPick | null;
 }
 
 export interface BackupPayload extends LabState {
   app: 'anti-hustle-life-lab';
-  version: 2;
+  version: 2 | 3;
   exportedAt: string;
 }
 

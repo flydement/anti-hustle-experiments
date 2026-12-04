@@ -11,6 +11,19 @@ export function stars(count: number): string {
   return '★'.repeat(value) + '☆'.repeat(5 - value);
 }
 
+export function localDateKey(date = new Date()): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function greeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 5) return '夜深了';
+  if (hour < 11) return '早上好';
+  if (hour < 14) return '中午好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+}
+
 export function formatDate(iso?: string): string {
   const date = iso ? new Date(iso) : new Date();
   if (Number.isNaN(date.getTime())) return '';

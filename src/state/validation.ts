@@ -1,5 +1,5 @@
 import { CATEGORIES, CURATED_EXPERIMENTS, DURATION_OPTIONS, MANIFESTOS, MOOD_STAMPS } from '../data/experiments';
-import type { BackupPayload, Experiment, LabState, LogEntry, MoodId, Preferences } from '../types';
+import type { BackupPayload, Experiment, LabState, LogEntry, MoodId, Preferences, TodayPick } from '../types';
 import { clamp } from '../domain/format';
 
 const moods = new Set(MOOD_STAMPS.map((mood) => mood.id));
@@ -55,6 +55,42 @@ export function normalizePrefs(value: unknown): Preferences {
   };
 }
 
+function experimentsById(customExperiments: Experiment[]): Map<string, Experiment> {
+  return new Map([...CURATED_EXPERIMENTS, ...customExperiments].map((exp) => [exp.id, exp]));
+}
+
+export function normalizeSavedIds(value: unknown, validIds: Set<string>): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const saved: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !validIds.has(item) || seen.has(item)) continue;
+    seen.add(item);
+    saved.push(item);
+    if (saved.length >= 200) break;
+  }
+  return saved;
+}
+
+export function normalizeChecks(value: unknown, experiments: Map<string, Experiment>): Record<string, number[]> {
+  if (!isRecord(value)) return {};
+  const checks: Record<string, number[]> = {};
+  for (const [id, raw] of Object.entries(value)) {
+    const exp = experiments.get(id);
+    if (!exp || !Array.isArray(raw)) continue;
+    const indexes = [...new Set(raw.map((item) => Number(item)).filter((item) => Number.isInteger(item) && item >= 0 && item < exp.steps.length))].sort((a, b) => a - b);
+    if (indexes.length) checks[id] = indexes;
+  }
+  return checks;
+}
+
+export function normalizeTodayPick(value: unknown, validIds: Set<string>): TodayPick | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)) return null;
+  if (typeof value.experimentId !== 'string' || !validIds.has(value.experimentId)) return null;
+  return { date: value.date, experimentId: value.experimentId, replay: value.replay === true };
+}
+
 export function normalizeState(value: unknown): LabState {
   if (!isRecord(value)) throw new Error('备份内容不是有效对象');
   const rawLogs = isRecord(value.logs) ? value.logs : {};
@@ -78,13 +114,20 @@ export function normalizeState(value: unknown): LabState {
 
   const prefs = normalizePrefs(value.prefs);
   if (prefs.selectedNoteExpId && !logs[prefs.selectedNoteExpId]) prefs.selectedNoteExpId = '';
-  return { logs, customExperiments, prefs };
+  return {
+    logs,
+    customExperiments,
+    prefs,
+    savedIds: normalizeSavedIds(value.savedIds, validIds),
+    checks: normalizeChecks(value.checks, experimentsById(customExperiments)),
+    todayPick: normalizeTodayPick(value.todayPick, validIds),
+  };
 }
 
 export function createBackup(state: LabState): BackupPayload {
   return {
     app: 'anti-hustle-life-lab',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     ...state,
   };

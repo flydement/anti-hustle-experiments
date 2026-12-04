@@ -9,7 +9,11 @@ export const DURATION_MINUTES: Record<Experiment['duration'], number> = {
   '随时': 5,
 };
 
-export type StatusFilter = 'all' | 'todo' | 'done';
+export const CATALOG_PAGE_SIZE = 9;
+export const JOURNAL_PAGE_SIZE = 6;
+export const STUDIO_PAGE_SIZE = 8;
+
+export type StatusFilter = 'all' | 'todo' | 'done' | 'saved';
 export type SortMode = 'default' | 'todo' | 'happy';
 export type ViewMode = 'grid' | 'list';
 
@@ -19,6 +23,7 @@ export interface CatalogQuery {
   q?: string;
   sort?: SortMode;
   view?: ViewMode;
+  page?: number;
 }
 
 export function allExperiments(state: LabState): Experiment[] {
@@ -34,13 +39,53 @@ export function categoryName(id: CategoryId): string {
   return CATEGORIES[id]?.name || '未分类';
 }
 
+export function isSaved(state: LabState, id: string): boolean {
+  return (state.savedIds ?? []).includes(id);
+}
+
+export function toggleSaved(state: LabState, id: string): boolean {
+  const saved = new Set(state.savedIds ?? []);
+  const next = !saved.has(id);
+  if (next) saved.add(id);
+  else saved.delete(id);
+  state.savedIds = [...saved];
+  return next;
+}
+
+export function neighbors(state: LabState, id: string): { prev: Experiment | null; next: Experiment | null } {
+  const list = allExperiments(state);
+  const index = list.findIndex((exp) => exp.id === id);
+  if (index < 0) return { prev: null, next: null };
+  return {
+    prev: index > 0 ? list[index - 1] : null,
+    next: index < list.length - 1 ? list[index + 1] : null,
+  };
+}
+
+export function removeCustomExperiment(state: LabState, id: string): void {
+  state.customExperiments = state.customExperiments.filter((item) => item.id !== id);
+  delete state.logs[id];
+  delete state.checks[id];
+  state.savedIds = (state.savedIds ?? []).filter((item) => item !== id);
+  if (state.todayPick?.experimentId === id) state.todayPick = null;
+  if (state.prefs.selectedNoteExpId === id) state.prefs.selectedNoteExpId = '';
+}
+
+export function setStepChecks(state: LabState, id: string, indexes: number[]): void {
+  const unique = [...new Set(indexes.filter((item) => Number.isInteger(item) && item >= 0))].sort((a, b) => a - b);
+  if (unique.length) state.checks[id] = unique;
+  else delete state.checks[id];
+}
+
 export function filterExperiments(state: LabState, query: CatalogQuery): Experiment[] {
   const keyword = (query.q || '').trim().toLocaleLowerCase();
+  const saved = new Set(state.savedIds ?? []);
   const result = allExperiments(state).filter((exp) => {
     if (query.category && query.category !== 'all' && exp.category !== query.category) return false;
     const done = Boolean(state.logs[exp.id]);
     if (query.status === 'done' && !done) return false;
     if (query.status === 'todo' && done) return false;
+    if (query.status === 'saved' && !saved.has(exp.id)) return false;
     if (!keyword) return true;
     const log = state.logs[exp.id];
     return [exp.title, exp.why, exp.prompt, exp.duration, categoryName(exp.category), specimenCode(exp), log?.note || '']
@@ -63,12 +108,14 @@ export function readCatalogQuery(search = window.location.search): Required<Cata
   const status = params.get('status');
   const sort = params.get('sort');
   const view = params.get('view');
+  const page = Number(params.get('page'));
   return {
     category: category && (category === 'all' || Object.hasOwn(CATEGORIES, category)) ? category as CategoryId | 'all' : 'all',
-    status: status === 'todo' || status === 'done' ? status : 'all',
+    status: status === 'todo' || status === 'done' || status === 'saved' ? status : 'all',
     q: params.get('q') || '',
     sort: sort === 'todo' || sort === 'happy' ? sort : 'default',
     view: view === 'list' ? 'list' : 'grid',
+    page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
 
@@ -79,15 +126,25 @@ export function writeCatalogQuery(query: Required<CatalogQuery>): void {
   if (query.q.trim()) params.set('q', query.q.trim());
   if (query.sort !== 'default') params.set('sort', query.sort);
   if (query.view !== 'grid') params.set('view', query.view);
+  if (query.page > 1) params.set('page', String(query.page));
   const suffix = params.toString();
   history.replaceState(null, '', `${import.meta.env.BASE_URL}experiments.html${suffix ? `?${suffix}` : ''}`);
 }
 
-export function drawExperiment(state: LabState): { exp: Experiment; replay: boolean } | null {
+export function drawExperiment(
+  state: LabState,
+  options: { excludeId?: string; random?: () => number } = {},
+): { exp: Experiment; replay: boolean } | null {
+  const random = options.random ?? Math.random;
   const all = allExperiments(state);
   const pending = all.filter((exp) => !state.logs[exp.id]);
   const replay = pending.length === 0;
-  const pool = replay ? all : pending;
+  let pool = replay ? all : pending;
+  if (options.excludeId && pool.length > 1) {
+    const filtered = pool.filter((exp) => exp.id !== options.excludeId);
+    if (filtered.length) pool = filtered;
+  }
   if (!pool.length) return null;
-  return { exp: pool[Math.floor(Math.random() * pool.length)], replay };
+  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  return { exp: pool[index], replay };
 }

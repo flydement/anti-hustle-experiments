@@ -3,30 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="把你的松弛记录印制为一张 Risograph 风格高清纪念海报。" />
-  <meta name="theme-color" content="#f7f4ec" />
-  <title>海报印制台 · 无用快乐实验室</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="description" content="把印章和一句手账印成 1080 × 1520 的海报。" />
+  <meta name="theme-color" content="#1c1915" />
+  <title>印册 · 无用快乐实验室</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body data-page="poster">
   <a class="skip-link" href="#main">跳到主要内容</a>
-  <header class="site-header" data-site-header></header>
-  <main id="main" class="container page-main">
-    <div class="page-head"><div><span class="eyebrow">ARCHIVE 03 · RISO PRESS</span><h1>Risograph 纪念海报</h1><p>把你的印章阵列、快乐指数与精选手账排成一张 1080 × 1520 的高清海报。</p></div></div>
-    <div class="studio-layout">
-      <section class="panel studio-controls" aria-label="海报设置">
-        <div class="form-grid">
-          <div class="field"><label for="author">研究员署名</label><input class="input" id="author" maxlength="20" placeholder="无用快乐研究员" /></div>
-          <div class="field"><label for="featured-note">精选田野手账</label><select class="select" id="featured-note"><option value="">自动选取最新手账</option></select></div>
-          <div class="field"><label for="manifesto">反效率宣言</label><select class="select" id="manifesto"></select></div>
-          <div class="field" id="custom-manifesto-field" hidden><label for="custom-manifesto">写下你的专属宣言</label><input class="input" id="custom-manifesto" maxlength="48" placeholder="今天没有变优秀，但我认真看了一场日落。" /></div>
+  <div class="app">
+    <header class="site-header" data-site-header></header>
+    <div class="workspace">
+      <main id="main" class="page-wrap" tabindex="-1">
+        <div class="page-head"><div><span class="eyebrow">PRESS</span><h1>印册</h1><p>左边改署名和宣言，右边是 1080 × 1520 的海报。改完即可下载。</p></div></div>
+        <div class="studio-layout">
+          <section class="panel" aria-label="海报设置">
+            <div class="form-grid">
+              <div class="field"><label for="author">署名</label><input class="input" id="author" maxlength="20" placeholder="无用快乐研究员" /></div>
+              <div class="field"><label for="featured-note">印上哪一页手账</label><select class="select" id="featured-note"><option value="">最近一页有字的</option></select></div>
+              <div class="field"><label for="manifesto">宣言</label><select class="select" id="manifesto"></select></div>
+              <div class="field" id="custom-manifesto-field" hidden><label for="custom-manifesto">自己的一句</label><input class="input" id="custom-manifesto" maxlength="48" placeholder="今天没有变优秀，但我认真看了一场日落。" /></div>
+            </div>
+            <div class="poster-actions"><button class="btn btn-primary" id="download" type="button">下载 PNG</button><button class="btn btn-secondary" id="refresh" type="button">刷新</button></div>
+          </section>
+          <figure class="poster-preview"><canvas id="poster-canvas" width="1080" height="1520" aria-label="反效率生活实验海报预览"></canvas><figcaption class="muted">改设置后会自动更新</figcaption></figure>
         </div>
-        <div class="poster-actions"><button class="btn btn-primary" id="download" type="button">下载高清 PNG</button><button class="btn btn-secondary" id="refresh" type="button">刷新预览</button></div>
-      </section>
-      <figure class="poster-preview"><canvas id="poster-canvas" width="1080" height="1520" aria-label="反效率生活实验纪念海报预览"></canvas><figcaption class="muted" style="margin-top:10px;font-size:11px">预览会随设置自动更新 · PNG 尺寸 1080 × 1520</figcaption></figure>
+      </main>
+      <footer class="site-footer" data-site-footer></footer>
     </div>
-  </main>
-  <footer class="site-footer" data-site-footer></footer>
+  </div>
   <nav class="mobile-dock" data-mobile-dock aria-label="移动端快捷导航"></nav>
   <script type="module" src="./poster.ts"></script>
 </body>
