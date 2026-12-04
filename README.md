@@ -66,4 +66,4 @@ npm run preview
 3. 将 `dist/` 上传为 Pages artifact；
 4. 自动部署到 `https://flydement.github.io/anti-hustle-experiments/`。
 
-工作流使用 GITHUB_TOKEN 将 Pages 来源切换为 GitHub Actions，无需手动上传构建产物。
+首次部署前，请在仓库 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。之后推送 `main` 即可自动构建、测试并发布，无需手动上传构建产物。
