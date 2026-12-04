@@ -1,91 +1,107 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS, MONTHS } from '../data/experiments';
+import { MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
-import { groupByCategory, groupByMonth } from '../domain/stamps';
-import { escapeHtml } from '../domain/format';
-import { stampWall } from '../ui/components';
+import { escapeHtml, localDateKey, pad } from '../domain/format';
 import { boot } from '../ui/boot';
-import type { CategoryId } from '../types';
+import { openDialog, wireDialog } from '../ui/modal';
+import type { Experiment, LogEntry } from '../types';
 
 const loaded = boot();
 const state = loaded.state;
 const base = import.meta.env.BASE_URL;
-const params = new URLSearchParams(location.search);
-const monthParam = Number(params.get('month'));
-const categoryParam = params.get('category');
-const view: 'month' | 'type' = params.get('view') === 'type' ? 'type' : 'month';
-let month = monthParam >= 1 && monthParam <= 12 ? monthParam : new Date().getMonth() + 1;
-let category: CategoryId = categoryParam && Object.hasOwn(CATEGORIES, categoryParam) ? categoryParam as CategoryId : 'sensory';
+const moodById = new Map(MOOD_STAMPS.map((mood) => [mood.id, mood]));
+const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
-const curatedDone = CURATED_EXPERIMENTS.filter((exp) => state.logs[exp.id]).length;
-document.getElementById('stamp-copy')!.textContent = `馆藏共 ${CURATED_EXPERIMENTS.length} 件，已盖下 ${curatedDone} 枚。自创实验会跟在对应的类型里。`;
-
-function writeUrl(): void {
-  const next = new URLSearchParams();
-  next.set('view', view);
-  if (view === 'month') next.set('month', String(month));
-  else next.set('category', category);
-  history.replaceState(null, '', `${base}stamps.html?${next.toString()}`);
+interface StampHit {
+  exp: Experiment;
+  log: LogEntry;
 }
 
-function section(title: string, hint: string, experiments: Parameters<typeof stampWall>[0]): string {
-  if (!experiments.length) return '';
-  const done = experiments.filter((exp) => state.logs[exp.id]).length;
-  const detail = hint ? `${hint} · ` : '';
-  return `<section class="stamp-group"><div class="stamp-group-head"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(detail)}${done} / ${experiments.length} 已盖章</p></div><div class="stamp-wall">${stampWall(experiments, state)}</div></section>`;
+const byDay = new Map<string, StampHit[]>();
+for (const exp of allExperiments(state)) {
+  const log = state.logs[exp.id];
+  if (!log) continue;
+  const date = new Date(log.completedAt);
+  if (Number.isNaN(date.getTime())) continue;
+  const key = localDateKey(date);
+  const list = byDay.get(key) || [];
+  list.push({ exp, log });
+  byDay.set(key, list);
+}
+
+const years = [...new Set([new Date().getFullYear(), ...[...byDay.keys()].map((key) => Number(key.slice(0, 4)))])].sort((a, b) => b - a);
+let year = years[0];
+const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
+document.getElementById('stamp-copy')!.textContent = total
+  ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。`
+  : '还没有印章。做完一件小事，对应的日子就会亮起来。';
+
+function daysInMonth(targetYear: number, month: number): number {
+  return new Date(targetYear, month, 0).getDate();
+}
+
+function mondayOffset(targetYear: number, month: number): number {
+  const sundayFirst = new Date(targetYear, month - 1, 1).getDay();
+  return (sundayFirst + 6) % 7;
 }
 
 function render(): void {
-  document.querySelectorAll<HTMLButtonElement>('[data-stamp-view]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.stampView === view));
-  });
-  const chips = document.getElementById('stamp-chips')!;
-  const groups = document.getElementById('stamp-groups')!;
-  const everyone = allExperiments(state);
-
-  if (view === 'month') {
-    chips.innerHTML = MONTHS.map((item) => `<button type="button" class="category-tab" data-month="${item.id}" aria-pressed="${item.id === month}">${item.name}</button>`).join('');
-    const current = MONTHS[month - 1];
-    const inMonth = everyone.filter((exp) => exp.month === month);
-    groups.innerHTML = `<p class="stamp-theme">${escapeHtml(current.theme)}</p>` + groupByCategory(inMonth).map((group) => {
-      const meta = CATEGORIES[group.id];
-      return section(meta.name, '', group.items);
-    }).join('') || '<div class="empty-state"><h3>这个月还是空的</h3><p>馆藏里还没有归到这个月的实验。</p></div>';
-    const loose = state.customExperiments.filter((exp) => !exp.month);
-    if (loose.length && month === new Date().getMonth() + 1) {
-      groups.insertAdjacentHTML('beforeend', section('自创，还没归到某个月', '它们按类型也能在另一边看到', loose));
-    }
-  } else {
-    chips.innerHTML = Object.values(CATEGORIES).map((item) => `<button type="button" class="category-tab" data-category="${item.id}" aria-pressed="${item.id === category}">${item.name}</button>`).join('');
-    const meta = CATEGORIES[category];
-    const ofType = everyone.filter((exp) => exp.category === category);
-    groups.innerHTML = `<p class="stamp-theme">${escapeHtml(meta.description)}</p>` + groupByMonth(ofType).map((group) => {
-      const info = MONTHS[group.id - 1];
-      return section(`${info.name}`, info.theme, group.items);
-    }).join('');
-    const loose = ofType.filter((exp) => !exp.month);
-    if (loose.length) groups.insertAdjacentHTML('beforeend', section('没有月份的自创', '做完以后也会留在这个类型里', loose));
-    if (!ofType.length) groups.innerHTML = '<div class="empty-state"><h3>这个类型还是空的</h3><p>可以去馆藏写一件，并选这个主题。</p></div>';
-  }
-  writeUrl();
+  const tabs = document.getElementById('year-tabs')!;
+  tabs.hidden = years.length < 2;
+  tabs.innerHTML = years.map((item) => `<button type="button" class="category-tab" data-year="${item}" aria-pressed="${item === year}">${item}</button>`).join('');
+  const todayKey = localDateKey(new Date());
+  document.getElementById('year-board')!.innerHTML = Array.from({ length: 12 }, (_, index) => {
+    const month = index + 1;
+    const offset = mondayOffset(year, month);
+    const days = daysInMonth(year, month);
+    let monthCount = 0;
+    const cells = [
+      ...Array.from({ length: offset }, () => '<span class="day-pad"></span>'),
+      ...Array.from({ length: days }, (_, dayIndex) => {
+        const day = dayIndex + 1;
+        const key = `${year}-${pad(month)}-${pad(day)}`;
+        const hits = byDay.get(key) || [];
+        monthCount += hits.length;
+        const today = key === todayKey ? ' is-today' : '';
+        if (!hits.length) return `<span class="day-cell${today}"><small>${day}</small></span>`;
+        const latest = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt))[0];
+        const mood = moodById.get(latest.log.mood);
+        const count = hits.length > 1 ? `<em>${hits.length}</em>` : '';
+        return `<button type="button" class="day-cell is-lit${today}" data-day="${key}" style="--ink:${mood?.color || '#1c1915'};--bg:${mood?.bg || '#f8efe4'}" aria-label="${month}月${day}日，${hits.length} 枚印章"><b>${mood?.mark || '印'}</b><small>${day}</small>${count}</button>`;
+      }),
+    ].join('');
+    return `<section class="cal-month"><header><h2>${month}月</h2><p>${monthCount} 枚</p></header><div class="cal-week" aria-hidden="true">${weekdays.map((label) => `<span>${label}</span>`).join('')}</div><div class="cal-grid">${cells}</div></section>`;
+  }).join('');
 }
 
-document.querySelector('.stamp-view')!.addEventListener('click', (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-stamp-view]');
-  if (!button?.dataset.stampView || button.dataset.stampView === view) return;
-  const next = new URL(location.href);
-  next.searchParams.set('view', button.dataset.stampView);
-  if (button.dataset.stampView === 'month') next.searchParams.set('month', String(month));
-  else next.searchParams.set('category', category);
-  location.href = next.pathname + next.search;
+document.getElementById('year-tabs')!.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-year]');
+  if (!button?.dataset.year) return;
+  year = Number(button.dataset.year);
+  render();
 });
 
-document.getElementById('stamp-chips')!.addEventListener('click', (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.category-tab');
-  if (!button) return;
-  if (button.dataset.month) month = Number(button.dataset.month);
-  if (button.dataset.category && Object.hasOwn(CATEGORIES, button.dataset.category)) category = button.dataset.category as CategoryId;
-  render();
+document.getElementById('year-board')!.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-day]');
+  if (!button?.dataset.day) return;
+  const hits = byDay.get(button.dataset.day) || [];
+  if (hits.length === 1) {
+    location.href = `${base}experiment.html?id=${encodeURIComponent(hits[0].exp.id)}`;
+    return;
+  }
+  const [y, m, d] = button.dataset.day.split('-');
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = `
+    <div class="dialog-head"><h2>${Number(y)}年${Number(m)}月${Number(d)}日 · ${hits.length} 枚</h2><button class="icon-btn" type="button" data-close aria-label="关闭">✕</button></div>
+    <div class="dialog-body"><div class="note-list">${hits.map(({ exp, log }) => {
+      const mood = moodById.get(log.mood);
+      return `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${log.happiness}/10</span></div></a>`;
+    }).join('')}</div></div>`;
+  document.body.appendChild(dialog);
+  wireDialog(dialog);
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  openDialog(dialog);
 });
 
 render();
