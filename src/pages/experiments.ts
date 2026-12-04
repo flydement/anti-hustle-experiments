@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MONTHS } from '../data/experiments';
 import { CATALOG_PAGE_SIZE, filterExperiments, readCatalogQuery, toggleSaved, writeCatalogQuery, type CatalogQuery } from '../domain/experiments';
 import { paginate } from '../domain/paging';
 import { saveState } from '../state/store';
@@ -21,6 +21,10 @@ sort.value = query.sort;
 document.getElementById('library-intro')!.textContent = `馆藏现有 ${CURATED_EXPERIMENTS.length} 件策展实验，覆盖十二个月、五种类型。你写的也会出现在这里，一次看九件。`;
 
 function syncControls(): void {
+  document.getElementById('month-tabs')!.innerHTML = [
+    { id: 'all', name: '全部月份' },
+    ...MONTHS.map((item) => ({ id: String(item.id), name: item.name })),
+  ].map((item) => `<button type="button" class="category-tab" data-month="${item.id}" aria-pressed="${String(query.month) === item.id}">${item.name}</button>`).join('');
   document.getElementById('category-tabs')!.innerHTML = [
     { id: 'all', name: '全部主题' },
     ...Object.values(CATEGORIES),
@@ -40,7 +44,7 @@ function render(): void {
   const filtered = filterExperiments(state, query);
   const page = paginate(filtered, query.page, CATALOG_PAGE_SIZE);
   query.page = page.page;
-  const unfiltered = query.category === 'all' && query.status === 'all' && !query.q && query.sort === 'default';
+  const unfiltered = query.category === 'all' && query.status === 'all' && query.month === 'all' && !query.q && query.sort === 'default';
   const customs = state.customExperiments;
   const shelf = document.getElementById('custom-shelf')!;
   const invite = document.getElementById('custom-invite')!;
@@ -69,6 +73,14 @@ function render(): void {
   reset.hidden = unfiltered && query.view === 'grid';
   writeCatalogQuery(query);
 }
+
+document.getElementById('month-tabs')!.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-month]');
+  if (!button?.dataset.month) return;
+  query.month = button.dataset.month === 'all' ? 'all' : Number(button.dataset.month);
+  query.page = 1;
+  render();
+});
 
 document.getElementById('category-tabs')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-category]');
@@ -134,6 +146,7 @@ document.getElementById('main')!.addEventListener('click', (event) => {
 function clearFilters(): void {
   query.category = 'all';
   query.status = 'all';
+  query.month = 'all';
   query.q = '';
   query.sort = 'default';
   query.view = 'grid';

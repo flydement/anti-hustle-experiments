@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS, MONTHS } from '../data/experiments';
 import { escapeHtml, formatDate, greeting, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
 import { assignToday, currentToday } from '../domain/today';
@@ -36,13 +36,16 @@ function render(): void {
   const { exp, replay } = pick;
   const category = CATEGORIES[exp.category];
   const done = Boolean(state.logs[exp.id]);
+  const month = now.getMonth() + 1;
+  const monthName = MONTHS[month - 1].name;
+  const monthLeft = CURATED_EXPERIMENTS.filter((item) => item.month === month && !state.logs[item.id]).length;
   const themes = Object.values(CATEGORIES).map((item) => `<a href="${base}experiments.html?category=${item.id}">${item.name}</a>`).join('');
   root.innerHTML = `
     <div class="today-layout">
       <section>
         <span class="eyebrow">${greeting(now)} · ${formatDate(now.toISOString())}</span>
         <h1>今天只做一件小事。</h1>
-        <p class="lead">${replay ? '策展实验都盖过章了，今天抽到的是重温。' : '抽好了就先做这一件，做完就够。'}</p>
+        <p class="lead">${replay ? '策展实验都盖过章了，今天抽到的是重温。' : `${monthName}还有 ${monthLeft} 件没盖章。抽好了就先做这一件。`}</p>
         <article class="today-card" style="--accent:${category.color}">
           <div class="card-top"><span class="specimen-code">${specimenCode(exp)}</span><span class="duration">${category.name} · ${escapeHtml(exp.duration)}</span></div>
           <h2>${escapeHtml(exp.title)}</h2>
@@ -65,7 +68,7 @@ function render(): void {
       <a class="stat" href="${base}report.html"><span>平均快乐</span><strong>${stats.totalDone ? stats.avgHappiness.toFixed(1) : '—'}</strong></a>
       <a class="stat" href="${base}experiments.html?status=saved"><span>想做</span><strong>${state.savedIds.length}</strong></a>
     </section>
-    <p class="theme-line"><span>或者按主题逛</span>${themes}</p>`;
+    <p class="theme-line"><span>或者去逛</span><a href="${base}experiments.html?month=${month}">${monthName}</a><a href="${base}stamps.html?view=month&month=${month}">${monthName}的印章</a>${themes}</p>`;
   document.getElementById('redraw')!.addEventListener('click', () => {
     const previousPick = state.todayPick ? { ...state.todayPick } : null;
     const next = assignToday(state, { excludeId: exp.id, now });

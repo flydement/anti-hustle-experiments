@@ -1,4 +1,4 @@
-import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MONTHS } from '../data/experiments';
 import type { CategoryId, Experiment, LabState } from '../types';
 import { specimenCode } from './format';
 
@@ -20,6 +20,7 @@ export type ViewMode = 'grid' | 'list';
 export interface CatalogQuery {
   category?: CategoryId | 'all';
   status?: StatusFilter;
+  month?: number | 'all';
   q?: string;
   sort?: SortMode;
   view?: ViewMode;
@@ -87,9 +88,11 @@ export function filterExperiments(state: LabState, query: CatalogQuery): Experim
     if (query.status === 'todo' && done) return false;
     if (query.status === 'saved' && !saved.has(exp.id)) return false;
     if (query.status === 'custom' && !exp.isCustom) return false;
+    if (typeof query.month === 'number' && exp.month !== query.month) return false;
     if (!keyword) return true;
     const log = state.logs[exp.id];
-    return [exp.title, exp.why, exp.prompt, exp.duration, categoryName(exp.category), specimenCode(exp), log?.note || '']
+    const monthName = MONTHS.find((item) => item.id === exp.month)?.name || '';
+    return [exp.title, exp.why, exp.prompt, exp.duration, categoryName(exp.category), monthName, specimenCode(exp), log?.note || '']
       .join(' ')
       .toLocaleLowerCase()
       .includes(keyword);
@@ -110,9 +113,11 @@ export function readCatalogQuery(search = window.location.search): Required<Cata
   const sort = params.get('sort');
   const view = params.get('view');
   const page = Number(params.get('page'));
+  const month = Number(params.get('month'));
   return {
     category: category && (category === 'all' || Object.hasOwn(CATEGORIES, category)) ? category as CategoryId | 'all' : 'all',
     status: status === 'todo' || status === 'done' || status === 'saved' || status === 'custom' ? status : 'all',
+    month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : 'all',
     q: params.get('q') || '',
     sort: sort === 'todo' || sort === 'happy' ? sort : 'default',
     view: view === 'list' ? 'list' : 'grid',
@@ -124,6 +129,7 @@ export function writeCatalogQuery(query: Required<CatalogQuery>): void {
   const params = new URLSearchParams();
   if (query.category !== 'all') params.set('category', query.category);
   if (query.status !== 'all') params.set('status', query.status);
+  if (query.month !== 'all') params.set('month', String(query.month));
   if (query.q.trim()) params.set('q', query.q.trim());
   if (query.sort !== 'default') params.set('sort', query.sort);
   if (query.view !== 'grid') params.set('view', query.view);
@@ -134,13 +140,16 @@ export function writeCatalogQuery(query: Required<CatalogQuery>): void {
 
 export function drawExperiment(
   state: LabState,
-  options: { excludeId?: string; random?: () => number } = {},
+  options: { excludeId?: string; random?: () => number; now?: Date } = {},
 ): { exp: Experiment; replay: boolean } | null {
   const random = options.random ?? Math.random;
   const all = allExperiments(state);
   const pending = all.filter((exp) => !state.logs[exp.id]);
   const replay = pending.length === 0;
   let pool = replay ? all : pending;
+  const month = (options.now ?? new Date()).getMonth() + 1;
+  const seasonal = pool.filter((exp) => exp.month === month);
+  if (!replay && seasonal.length) pool = seasonal;
   if (options.excludeId && pool.length > 1) {
     const filtered = pool.filter((exp) => exp.id !== options.excludeId);
     if (filtered.length) pool = filtered;

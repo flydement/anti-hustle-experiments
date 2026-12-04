@@ -32,9 +32,10 @@ export function stampWall(experiments: Experiment[], state: LabState): string {
   return experiments.map((exp) => {
     const log = state.logs[exp.id];
     const mood = log ? moodById.get(log.mood) : null;
-    const label = exp.day ? `第 ${exp.day} 天` : specimenCode(exp);
-    return `<a class="stamp-cell ${log ? 'is-done' : ''}" href="${import.meta.env.BASE_URL}experiment.html?id=${encodeURIComponent(exp.id)}" style="--ink:${mood?.color || '#8a8175'};--bg:${mood?.bg || 'transparent'}" aria-label="${label}：${escapeHtml(exp.title)}${log ? `，已完成，${mood?.label}，${log.happiness} 分` : '，待体验'}">
-      ${log ? `<span class="stamp-mark">${mood?.mark || '印'}</span><small>${exp.day ? String(exp.day).padStart(2, '0') : specimenCode(exp)}</small>` : `<span>${exp.day ? String(exp.day).padStart(2, '0') : specimenCode(exp)}</span>`}
+    const category = CATEGORIES[exp.category];
+    return `<a class="stamp-cell ${log ? 'is-done' : ''}" href="${import.meta.env.BASE_URL}experiment.html?id=${encodeURIComponent(exp.id)}" style="--ink:${mood?.color || category.color};--bg:${mood?.bg || category.softBg}" aria-label="${escapeHtml(exp.title)}${log ? `，已完成，${mood?.label}，${log.happiness} 分` : '，待体验'}">
+      <span class="stamp-mark">${log ? mood?.mark || '印' : category.glyph}</span>
+      <span class="stamp-copy"><strong>${escapeHtml(exp.title)}</strong><small>${specimenCode(exp)} · ${escapeHtml(exp.duration)}${log ? ` · ${mood?.label} ${log.happiness}/10` : ''}</small></span>
     </a>`;
   }).join('');
 }

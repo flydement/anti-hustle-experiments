@@ -48,6 +48,9 @@
 #stamp-chips { margin-bottom: 18px; }
 .stamp-theme { margin: 0 0 16px; color: var(--muted); }
 .stamp-group + .stamp-group { margin-top: 22px; }
+@media (min-width: 860px) {
+  .stamp-wall { grid-template-columns: 1fr 1fr; }
+}
 .stamp-group-head { margin-bottom: 10px; }
 .stamp-group-head h2 { margin: 0; font-size: 1.25rem; }
 .stamp-group-head p { margin: 0; color: var(--muted); font-size: 13px; }
