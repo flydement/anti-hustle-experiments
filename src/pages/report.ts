@@ -1,22 +1,37 @@
 import '../styles/main.css';
 import { CATEGORIES, CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
-import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
+import { currentStreak, escapeHtml, formatDate, formatMinutes, localDateKey, pad, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
 import { boot } from '../ui/boot';
 
 const loaded = boot();
 const state = loaded.state;
 const stats = computeStats(state);
+const now = new Date();
+const year = now.getFullYear();
+const month = now.getMonth() + 1;
+const monthPrefix = `${year}-${pad(month)}-`;
+const dayKeys = new Set<string>();
+let monthCount = 0;
+for (const { log } of stats.donePairs) {
+  const date = new Date(log.completedAt);
+  if (Number.isNaN(date.getTime())) continue;
+  const key = localDateKey(date);
+  dayKeys.add(key);
+  if (key.startsWith(monthPrefix)) monthCount += 1;
+}
+const streak = currentStreak(dayKeys, now);
 const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 const weekCount = stats.donePairs.filter(({ log }) => Date.parse(log.completedAt) >= weekAgo).length;
+const base = import.meta.env.BASE_URL;
 
 document.getElementById('metric-grid')!.innerHTML = [
   ['策展进度', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
   ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
-  ['最常见心情', stats.topMood?.label || '还没有', stats.topMood ? `${stats.topMoodCount} 次` : '盖章后出现'],
-  ['近七天', `${weekCount} 件`, `累计 ${formatMinutes(stats.totalMinutes)}`],
-].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(sub)}</small></div>`).join('');
+  ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${year}&month=${month}">打开本月日历</a>`],
+  ['连续天数', streak ? `${streak} 天` : '—', weekCount ? `近七天 ${weekCount} 件 · 累计 ${formatMinutes(stats.totalMinutes)}` : `累计 ${formatMinutes(stats.totalMinutes)}`],
+].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
 
 document.getElementById('category-chart')!.innerHTML = Object.values(CATEGORIES).map((category) => {
   const items = allExperiments(state).filter((exp) => exp.category === category.id);
@@ -36,5 +51,5 @@ document.getElementById('mood-chart')!.innerHTML = stats.totalDone
 const recent = stats.donePairs.slice(0, 3);
 document.getElementById('notes-count')!.textContent = stats.totalDone ? `共 ${stats.totalDone} 条，这里只留最近三页。` : '完成一件事后，最近的三页会出现在这里。';
 document.getElementById('note-list')!.innerHTML = recent.length
-  ? `${recent.map(({ exp, log }) => `<a class="note-item" href="experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这页没有留下文字。')}</p></a>`).join('')}<a class="note-item" href="journal.html"><strong>翻开全部手账</strong></a>`
-  : '<div class="empty-state"><h3>还没有手账</h3><p>数字会在你盖下第一枚章之后出现。</p><a class="btn btn-secondary" href="experiments.html">去馆藏</a></div>';
+  ? `${recent.map(({ exp, log }) => `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这页没有留下文字。')}</p></a>`).join('')}<a class="note-item" href="${base}journal.html"><strong>翻开全部手账</strong></a>`
+  : `<div class="empty-state"><h3>还没有手账</h3><p>数字会在你盖下第一枚章之后出现。</p><a class="btn btn-secondary" href="${base}experiments.html">去馆藏</a></div>`;
