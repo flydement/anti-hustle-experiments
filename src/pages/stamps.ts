@@ -30,20 +30,26 @@ for (const exp of allExperiments(state)) {
 
 const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
 document.getElementById('stamp-copy')!.textContent = total
-  ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。`
+  ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。左右键换月，按 T 回到本月。`
   : '还没有印章。做完一件小事，对应的日子就会亮起来。';
 
 const today = new Date();
+const todayYear = today.getFullYear();
+const todayMonth = today.getMonth() + 1;
 const params = new URLSearchParams(location.search);
 const requestedYear = Number(params.get('year'));
 const requestedMonth = Number(params.get('month'));
 const hasRequest = params.has('year') || params.has('month');
-let year = hasRequest && Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : today.getFullYear();
-let month = hasRequest && Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : today.getMonth() + 1;
+let year = hasRequest && Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : todayYear;
+let month = hasRequest && Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : todayMonth;
 
 function mondayOffset(targetYear: number, targetMonth: number): number {
   const sundayFirst = new Date(targetYear, targetMonth - 1, 1).getDay();
   return (sundayFirst + 6) % 7;
+}
+
+function isCurrentMonth(): boolean {
+  return year === todayYear && month === todayMonth;
 }
 
 function render(): void {
@@ -63,12 +69,17 @@ function render(): void {
       const latest = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt))[0];
       const mood = moodById.get(latest.log.mood);
       const count = hits.length > 1 ? `<em>${hits.length}</em>` : '';
-      return `<button type="button" class="day-cell is-lit${todayClass}" data-day="${key}" style="--ink:${mood?.color || '#1c1915'};--bg:${mood?.bg || '#f8efe4'}" aria-label="${month}月${day}日，${hits.length} 枚印章"><b>${mood?.mark || '印'}</b><small>${day}</small>${count}</button>`;
+      const delay = `style="--ink:${mood?.color || '#1c1915'};--bg:${mood?.bg || '#f8efe4'};--stamp-delay:${Math.min(dayIndex, 20) * 18}ms"`;
+      return `<button type="button" class="day-cell is-lit${todayClass}" data-day="${key}" ${delay} aria-label="${month}月${day}日，${hits.length} 枚印章"><b>${mood?.mark || '印'}</b><small>${day}</small>${count}</button>`;
     }),
   ].join('');
   document.getElementById('month-label')!.textContent = `${year}年${month}月`;
-  document.getElementById('month-count')!.textContent = `${monthCount} 枚 · ${days} 天`;
+  document.getElementById('month-count')!.textContent = monthCount
+    ? `${monthCount} 枚 · ${days} 天`
+    : `这个月还空着 · ${days} 天`;
   document.getElementById('month-grid')!.innerHTML = cells;
+  const todayBtn = document.getElementById('month-today') as HTMLButtonElement;
+  todayBtn.hidden = isCurrentMonth();
   history.replaceState(null, '', `${base}stamps.html?year=${year}&month=${month}`);
 }
 
@@ -79,8 +90,33 @@ function move(delta: number): void {
   render();
 }
 
+function goToday(): void {
+  if (isCurrentMonth()) return;
+  year = todayYear;
+  month = todayMonth;
+  render();
+}
+
 document.getElementById('month-prev')!.addEventListener('click', () => move(-1));
 document.getElementById('month-next')!.addEventListener('click', () => move(1));
+document.getElementById('month-today')!.addEventListener('click', goToday);
+
+window.addEventListener('keydown', (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    move(-1);
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    move(1);
+  } else if (event.key === 'Home' || event.key.toLowerCase() === 't') {
+    event.preventDefault();
+    goToday();
+  }
+});
 
 document.getElementById('month-grid')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-day]');
@@ -90,11 +126,12 @@ document.getElementById('month-grid')!.addEventListener('click', (event) => {
     location.href = `${base}experiment.html?id=${encodeURIComponent(hits[0].exp.id)}`;
     return;
   }
+  const sorted = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt));
   const [y, m, d] = button.dataset.day.split('-');
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `
-    <div class="dialog-head"><h2>${Number(y)}年${Number(m)}月${Number(d)}日 · ${hits.length} 枚</h2><button class="icon-btn" type="button" data-close aria-label="关闭">✕</button></div>
-    <div class="dialog-body"><div class="note-list">${hits.map(({ exp, log }) => {
+    <div class="dialog-head"><h2>${Number(y)}年${Number(m)}月${Number(d)}日 · ${sorted.length} 枚</h2><button class="icon-btn" type="button" data-close aria-label="关闭">✕</button></div>
+    <div class="dialog-body"><div class="note-list">${sorted.map(({ exp, log }) => {
       const mood = moodById.get(log.mood);
       return `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${log.happiness}/10</span></div></a>`;
     }).join('')}</div></div>`;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
-import { daysInMonth, shiftMonth } from '../src/domain/format';
+import { currentStreak, daysInMonth, shiftMonth, specimenCode } from '../src/domain/format';
 import { filterExperiments } from '../src/domain/experiments';
 import { paginate } from '../src/domain/paging';
 import { computeStats } from '../src/domain/stats';
@@ -38,6 +38,16 @@ test('calendar months follow the real length, including leap days', () => {
   assert.equal(daysInMonth(2026, 12), 31);
   assert.deepEqual(shiftMonth(2026, 1, -1), { year: 2025, month: 12 });
   assert.deepEqual(shiftMonth(2026, 12, 1), { year: 2027, month: 1 });
+});
+
+test('specimen codes stay month-free and streak counts consecutive local days', () => {
+  assert.equal(specimenCode({ id: 'exp-86', month: 12 }), 'NO. 86');
+  assert.equal(specimenCode({ day: 7 }), 'DAY 07');
+  assert.equal(specimenCode({ isCustom: true, customIndex: 3 }), 'LAB 03');
+  const today = new Date(2026, 11, 5, 12, 0, 0);
+  assert.equal(currentStreak(['2026-12-03', '2026-12-04', '2026-12-05'], today), 3);
+  assert.equal(currentStreak(['2026-12-03', '2026-12-04'], today), 2);
+  assert.equal(currentStreak(['2026-12-01'], today), 0);
 });
 
 test('filters by keyword, category, status and sorts pending first', () => {

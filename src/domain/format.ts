@@ -5,11 +5,26 @@ export function pad(value: number, length = 2): string {
 export function specimenCode(exp: { id?: string; day?: number; month?: number; isCustom?: boolean; customIndex?: number }): string {
   if (exp.isCustom) return `LAB ${pad(exp.customIndex || 1)}`;
   if (exp.day) return `DAY ${pad(exp.day)}`;
-  if (exp.month) {
-    const serial = exp.id?.replace(/\D/g, '');
-    return serial ? `${exp.month}月·${serial}` : `${exp.month}月`;
-  }
+  const serial = exp.id?.replace(/\D/g, '');
+  if (serial) return `NO. ${serial}`;
   return 'EXP';
+}
+
+/** Consecutive local days with at least one stamp, ending today or yesterday. */
+export function currentStreak(dayKeys: Iterable<string>, today = new Date()): number {
+  const set = dayKeys instanceof Set ? dayKeys : new Set(dayKeys);
+  if (!set.size) return 0;
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!set.has(localDateKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!set.has(localDateKey(cursor))) return 0;
+  }
+  let streak = 0;
+  while (set.has(localDateKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }
 
 export function stars(count: number): string {

@@ -50,6 +50,11 @@ export function renderShell(): void {
         toggle?.setAttribute('aria-expanded', 'false');
       });
     });
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !header.classList.contains('is-open')) return;
+      header.classList.remove('is-open');
+      toggle?.setAttribute('aria-expanded', 'false');
+    });
   }
 
   const footer = document.querySelector('[data-site-footer]');
@@ -59,8 +64,10 @@ export function renderShell(): void {
 
   const dock = document.querySelector('[data-mobile-dock]');
   if (dock) {
-    dock.innerHTML = rooms
-      .filter((item) => ['home', 'experiments', 'journal', 'report'].includes(item.page))
+    const dockOrder = ['home', 'experiments', 'stamps', 'journal'];
+    dock.innerHTML = dockOrder
+      .map((id) => rooms.find((item) => item.page === id))
+      .filter((item): item is (typeof rooms)[number] => Boolean(item))
       .map((item) => `<a href="${item.href}" ${item.page === page ? 'aria-current="page"' : ''}><span aria-hidden="true">${item.label.slice(0, 1)}</span>${item.label}</a>`)
       .join('');
   }

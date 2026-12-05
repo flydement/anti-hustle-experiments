@@ -1,6 +1,7 @@
 import '../styles/main.css';
 import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS } from '../data/experiments';
-import { escapeHtml, formatDate, greeting, specimenCode } from '../domain/format';
+import { allExperiments } from '../domain/experiments';
+import { currentStreak, escapeHtml, formatDate, greeting, localDateKey, pad, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
 import { assignToday, currentToday } from '../domain/today';
 import { saveState } from '../state/store';
@@ -11,6 +12,24 @@ const loaded = boot();
 const state = loaded.state;
 const root = document.getElementById('today-root')!;
 const base = import.meta.env.BASE_URL;
+
+function stampOverview(now = new Date()): { monthCount: number; streak: number; year: number; month: number } {
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const prefix = `${year}-${pad(month)}-`;
+  const dayKeys = new Set<string>();
+  let monthCount = 0;
+  for (const exp of allExperiments(state)) {
+    const log = state.logs[exp.id];
+    if (!log) continue;
+    const date = new Date(log.completedAt);
+    if (Number.isNaN(date.getTime())) continue;
+    const key = localDateKey(date);
+    dayKeys.add(key);
+    if (key.startsWith(prefix)) monthCount += 1;
+  }
+  return { monthCount, streak: currentStreak(dayKeys, now), year, month };
+}
 
 function manifesto(): string {
   if (state.prefs.manifestoIndex === 'custom') return state.prefs.customManifesto || MANIFESTOS[0];
@@ -32,11 +51,13 @@ function render(): void {
     return;
   }
   const stats = computeStats(state);
+  const overview = stampOverview(now);
   const percent = Math.round((stats.curatedDoneCount / CURATED_EXPERIMENTS.length) * 100);
   const { exp, replay } = pick;
   const category = CATEGORIES[exp.category];
   const done = Boolean(state.logs[exp.id]);
   const themes = Object.values(CATEGORIES).map((item) => `<a href="${base}experiments.html?category=${item.id}">${item.name}</a>`).join('');
+  const stampsHref = `${base}stamps.html?year=${overview.year}&month=${overview.month}`;
   root.innerHTML = `
     <div class="today-layout">
       <section>
@@ -61,9 +82,9 @@ function render(): void {
       </figure>
     </div>
     <section class="stat-row" aria-label="进度概览">
-      <a class="stat" href="${base}stamps.html"><span>策展进度</span><strong>${stats.curatedDoneCount}<small>/${CURATED_EXPERIMENTS.length}</small></strong><i style="width:${percent}%"></i></a>
-      <a class="stat" href="${base}report.html"><span>平均快乐</span><strong>${stats.totalDone ? stats.avgHappiness.toFixed(1) : '—'}</strong></a>
-      <a class="stat" href="${base}experiments.html?status=saved"><span>想做</span><strong>${state.savedIds.length}</strong></a>
+      <a class="stat" href="${stampsHref}"><span>策展进度</span><strong>${stats.curatedDoneCount}<small>/${CURATED_EXPERIMENTS.length}</small></strong><i style="width:${percent}%"></i></a>
+      <a class="stat" href="${stampsHref}"><span>本月印章</span><strong>${overview.monthCount}</strong></a>
+      <a class="stat" href="${base}report.html"><span>连续天数</span><strong>${overview.streak || '—'}</strong></a>
     </section>
     <p class="theme-line"><span>或者按主题逛</span>${themes}</p>`;
   document.getElementById('redraw')!.addEventListener('click', () => {
