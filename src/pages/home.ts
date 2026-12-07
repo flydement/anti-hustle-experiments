@@ -36,7 +36,7 @@ function manifesto(): string {
   return MANIFESTOS[Number(state.prefs.manifestoIndex)] || MANIFESTOS[0];
 }
 
-function render(): void {
+function render(animateCard = false): void {
   const now = new Date();
   let pick = currentToday(state, now);
   if (!pick) {
@@ -65,7 +65,7 @@ function render(): void {
         <span class="eyebrow">${greeting(now)} · ${formatDate(now.toISOString())}</span>
         <h1>今天只做一件小事。</h1>
         <p class="lead">${replay ? '策展实验都盖过章了，今天抽到的是重温。' : '抽好了就先做这一件，做完就够。'}</p>
-        <article class="today-card" style="--accent:${category.color}">
+        <article class="today-card${animateCard ? ' is-fresh' : ''}" style="--accent:${category.color}">
           <div class="card-top"><span class="specimen-code">${specimenCode(exp)}</span><span class="duration">${category.name} · ${escapeHtml(exp.duration)}</span></div>
           <h2>${escapeHtml(exp.title)}</h2>
           <p>${escapeHtml(exp.why)}</p>
@@ -102,7 +102,7 @@ function render(): void {
       return;
     }
     if (next.exp.id === exp.id) toast('眼下就这一件，先把它做完吧。', 'info');
-    render();
+    render(true);
   });
 }
 

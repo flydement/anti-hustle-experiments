@@ -29,13 +29,15 @@ function render(active: Experiment): void {
   const checked = new Set(state.checks[active.id] ?? []);
   const saved = isSaved(state, active.id);
   const beside = neighbors(state, active.id);
+  const stepPercent = active.steps.length ? Math.round((checked.size / active.steps.length) * 100) : 0;
   root.innerHTML = `
     <div class="experiment-layout">
       <article class="experiment-guide" style="--accent:${category.color}">
-        <div class="experiment-meta"><span class="tag">${specimenCode(active)}</span><span class="tag">${category.glyph} ${category.name}</span><span class="tag">${escapeHtml(active.duration)}</span>${log ? '<span class="tag">已盖章</span>' : ''}</div>
+        <div class="experiment-meta"><span class="tag">${specimenCode(active)}</span><span class="tag">${category.glyph} ${category.name}</span><span class="tag">${escapeHtml(active.duration)}</span>${log ? '<span class="tag is-stamped">已盖章</span>' : ''}</div>
         <h1>${escapeHtml(active.title)}</h1>
         <div class="uselessness"><span>无用指数</span><span aria-hidden="true">${stars(active.uselessness)}</span><span>${active.uselessness} / 5</span></div>
         <ol class="steps" id="steps">${active.steps.map((step, index) => `<li class="${checked.has(index) ? 'is-checked' : ''}"><label><input type="checkbox" data-step="${index}" ${checked.has(index) ? 'checked' : ''} /><span>${escapeHtml(step)}</span></label></li>`).join('')}</ol>
+        <div class="step-bar" aria-hidden="true"><span id="step-bar-fill" style="width:${stepPercent}%"></span></div>
         <p class="step-progress" id="step-progress">已点过 ${checked.size} / ${active.steps.length} 步。不用做完也可以盖章。</p>
         <aside class="callout"><span>为什么要做</span><p>${escapeHtml(active.why)}</p></aside>
         <aside class="callout"><span>写手账时可以想</span><p>${escapeHtml(active.prompt)}</p></aside>
@@ -44,8 +46,8 @@ function render(active: Experiment): void {
           ${active.isCustom ? `<a class="btn btn-secondary btn-sm" href="${base}new.html?id=${encodeURIComponent(active.id)}">修改实验</a>` : ''}
         </div>
         <nav class="neighbors" aria-label="相邻实验">
-          ${beside.prev ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.prev.id)}"><span>上一件</span><strong>${escapeHtml(beside.prev.title)}</strong></a>` : '<span>已经是第一件</span>'}
-          ${beside.next ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.next.id)}"><span>下一件</span><strong>${escapeHtml(beside.next.title)}</strong></a>` : '<span>已经是最后一件</span>'}
+          ${beside.prev ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.prev.id)}"><span>← 上一件</span><strong>${escapeHtml(beside.prev.title)}</strong></a>` : '<span>已经是第一件</span>'}
+          ${beside.next ? `<a href="${base}experiment.html?id=${encodeURIComponent(beside.next.id)}"><span>下一件 →</span><strong>${escapeHtml(beside.next.title)}</strong></a>` : '<span>已经是最后一件</span>'}
         </nav>
       </article>
       <form class="notebook" id="notebook-form" novalidate>
@@ -68,6 +70,8 @@ function render(active: Experiment): void {
   document.getElementById('steps')!.addEventListener('change', () => {
     const indexes = [...document.querySelectorAll<HTMLInputElement>('[data-step]:checked')].map((input) => Number(input.dataset.step));
     document.querySelectorAll<HTMLLIElement>('#steps li').forEach((item, index) => item.classList.toggle('is-checked', indexes.includes(index)));
+    const nextPercent = active.steps.length ? Math.round((indexes.length / active.steps.length) * 100) : 0;
+    document.getElementById('step-bar-fill')!.style.width = `${nextPercent}%`;
     document.getElementById('step-progress')!.textContent = `已点过 ${indexes.length} / ${active.steps.length} 步。不用做完也可以盖章。`;
     const previous = state.checks[active.id] ? [...state.checks[active.id]] : undefined;
     setStepChecks(state, active.id, indexes);
@@ -114,7 +118,10 @@ function render(active: Experiment): void {
     }
     const mood = MOOD_STAMPS.find((item) => item.id === entry.mood)!;
     const seal = document.getElementById('saved-seal')!;
+    seal.classList.remove('is-fresh');
     seal.classList.add('is-visible');
+    void seal.offsetWidth;
+    seal.classList.add('is-fresh');
     seal.querySelector('b')!.textContent = mood.mark;
     document.getElementById('seal-title')!.textContent = '印章已经盖下';
     document.getElementById('seal-meta')!.textContent = `${formatDate(entry.completedAt)} · ${entry.happiness}/10`;
@@ -129,7 +136,7 @@ function render(active: Experiment): void {
       document.querySelector('.secondary-row')!.prepend(unstamp);
     }
     const meta = document.querySelector('.experiment-meta')!;
-    if (!meta.textContent?.includes('已盖章')) meta.insertAdjacentHTML('beforeend', '<span class="tag">已盖章</span>');
+    if (!meta.textContent?.includes('已盖章')) meta.insertAdjacentHTML('beforeend', '<span class="tag is-stamped">已盖章</span>');
     toast(existing ? '手账已更新。' : `已盖下「${mood.label}」。`);
   });
 

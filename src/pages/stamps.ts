@@ -32,6 +32,7 @@ const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
 document.getElementById('stamp-copy')!.textContent = total
   ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。左右键换月，按 T 回到本月。`
   : '还没有印章。做完一件小事，对应的日子就会亮起来。';
+(document.getElementById('stamps-start') as HTMLElement).hidden = total > 0;
 
 const today = new Date();
 const todayYear = today.getFullYear();

@@ -1,3 +1,8 @@
+@media (hover: none), (max-width: 920px) {
+  .kbd-hint { display: none; }
+  .search-box .input { padding-right: 14px; }
+}
+
 @media (max-width: 920px) {
   .app { display: block; }
   .site-header { position: sticky; z-index: 30; height: auto; padding: 12px 16px; }
@@ -6,7 +11,9 @@
   .menu-toggle { display: inline-flex; align-items: center; }
   .page-wrap, .footer-bar { width: min(1040px, calc(100% - 32px)); }
   .page-wrap { margin-top: 20px; }
-  .today-layout, .experiment-layout, .studio-layout, .report-grid, .data-grid, .form-row, .filter-top, .neighbors { grid-template-columns: 1fr; }
+  .today-layout, .experiment-layout, .studio-layout, .report-grid, .data-grid, .form-row, .neighbors { grid-template-columns: 1fr; }
+  .filter-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .filter-top .search-box { grid-column: 1 / -1; }
   .notebook { position: static; }
   .today-art { min-height: 190px; }
   .today-art img { height: 190px; }
@@ -27,15 +34,25 @@
     background: rgba(251, 248, 242, 0.94);
     backdrop-filter: blur(16px);
   }
-  .mobile-dock a { display: grid; justify-items: center; gap: 2px; color: var(--muted); font-size: 11px; }
-  .mobile-dock a span { font-family: var(--serif); font-size: 14px; }
+  .mobile-dock a { display: grid; justify-items: center; gap: 3px; color: var(--muted); font-size: 11px; transition: color 0.16s; }
+  .mobile-dock a svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .mobile-dock a[aria-current='page'] { color: var(--persimmon-deep); font-weight: 700; }
   .toast-region { top: 68px; right: 12px; }
-  body { padding-bottom: 72px; }
+  body { padding-bottom: 74px; }
 }
 
 @media (max-width: 640px) {
-  .filter-top { grid-template-columns: 1fr; }
+  .category-tabs, .status-tabs, .mood-tabs { gap: 6px; }
+  .category-tab, .status-tabs button, .mood-tabs button { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+  .experiment-grid.is-list .card-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'meta' 'title' 'foot';
+    gap: 5px;
+    padding: 13px 76px 13px 16px;
+  }
+  .experiment-grid.is-list .category-label { display: none; }
+  .experiment-grid.is-list .card-foot { justify-content: flex-start; }
+  .experiment-grid.is-list .bookmark { top: 12px; transform: none; }
   .mood-bar-row { grid-template-columns: 72px 1fr; }
   .mood-bar-row span:last-child { grid-column: 2; }
 }

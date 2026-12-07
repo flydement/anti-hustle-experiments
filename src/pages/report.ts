@@ -29,7 +29,7 @@ const base = import.meta.env.BASE_URL;
 document.getElementById('metric-grid')!.innerHTML = [
   ['策展进度', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
   ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
-  ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${year}&month=${month}">打开本月日历</a>`],
+  ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${year}&month=${month}">打开本月日历 →</a>`],
   ['连续天数', streak ? `${streak} 天` : '—', weekCount ? `近七天 ${weekCount} 件 · 累计 ${formatMinutes(stats.totalMinutes)}` : `累计 ${formatMinutes(stats.totalMinutes)}`],
 ].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
 

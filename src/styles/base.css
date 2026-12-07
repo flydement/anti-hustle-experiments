@@ -28,7 +28,10 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   color: var(--ink);
-  background: radial-gradient(ellipse at 0% 0%, rgba(226, 93, 50, 0.07), transparent 28rem), var(--paper);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(226, 93, 50, 0.08), transparent 32rem),
+    radial-gradient(ellipse at 100% 100%, rgba(47, 106, 74, 0.05), transparent 28rem),
+    var(--paper);
   font: 15.5px/1.65 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -39,7 +42,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
 button { border: 0; background: none; }
 h1, h2, h3, p, figure { margin-top: 0; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; line-height: 1.25; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
 ::selection { background: #f6d2c4; color: var(--ink); }
 :focus-visible { outline: 2px solid var(--persimmon); outline-offset: 3px; }
 
@@ -63,34 +66,40 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03e
 }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; }
-.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--persimmon); border-radius: 50%; color: #f6d2c4; font: 700 20px var(--serif); }
+.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--persimmon); border-radius: 50%; color: #f6d2c4; font: 700 20px var(--serif); transition: transform 0.22s var(--ease), background 0.22s; }
+.brand:hover .brand-mark { transform: rotate(-6deg); background: rgba(226, 93, 50, 0.14); }
 .brand strong, .brand small { display: block; }
 .brand strong { font: 700 16px/1.2 var(--serif); letter-spacing: 0; }
-.brand small { margin-top: 2px; opacity: 0.55; font-size: 9px; letter-spacing: 0.16em; }
+.brand small { margin-top: 2px; opacity: 0.65; font-size: 9px; letter-spacing: 0.16em; }
 .menu-toggle { display: none; min-height: 36px; padding: 0 12px; border: 1px solid rgba(243, 238, 228, 0.28); border-radius: 999px; color: inherit; }
 .side-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.side-label { margin: 26px 12px 8px; color: rgba(243, 238, 228, 0.42); font-size: 11px; letter-spacing: 0.18em; }
-.side-nav { display: grid; gap: 2px; }
-.side-nav a { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; color: rgba(243, 238, 228, 0.78); }
-.side-nav a small { font-size: 11px; opacity: 0.5; }
-.side-nav a:hover { background: rgba(255, 255, 255, 0.06); color: white; }
-.side-nav a[aria-current='page'] { background: rgba(226, 93, 50, 0.22); color: white; }
+.side-label { margin: 26px 12px 8px; color: rgba(243, 238, 228, 0.58); font-size: 11px; font-weight: 500; letter-spacing: 0.18em; }
+.side-nav { display: grid; gap: 3px; }
+.side-nav a { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; color: rgba(243, 238, 228, 0.84); transition: background 0.16s, color 0.16s; }
+.side-nav a small { font-size: 11px; color: rgba(243, 238, 228, 0.62); }
+.side-nav a:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+.side-nav a[aria-current='page'] { background: rgba(226, 93, 50, 0.24); color: white; font-weight: 600; }
+.side-nav a[aria-current='page'] small { color: rgba(246, 210, 196, 0.88); }
+.side-nav a[aria-current='page']::before { content: ''; position: absolute; top: 9px; bottom: 9px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--persimmon); }
 .side-cta { width: 100%; margin-top: auto; }
 
 .footer-bar { display: flex; justify-content: space-between; gap: 12px; width: min(1040px, calc(100% - 56px)); margin: 12px auto 28px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .footer-bar p { margin: 0; }
 .mobile-dock { display: none; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; font-weight: 600; font-size: 14px; transition: transform 0.18s var(--ease), background 0.18s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; font-weight: 600; font-size: 14px; transition: transform 0.18s var(--ease), background 0.18s, border-color 0.18s, box-shadow 0.18s; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: none; }
-.btn-primary { color: white; background: var(--persimmon); border-color: var(--persimmon); }
-.btn-primary:hover { background: var(--persimmon-deep); }
+.btn-primary { color: white; background: var(--persimmon); border-color: var(--persimmon); box-shadow: 0 4px 12px rgba(226, 93, 50, 0.22); }
+.btn-primary:hover { background: var(--persimmon-deep); border-color: var(--persimmon-deep); box-shadow: 0 6px 16px rgba(196, 71, 34, 0.28); }
 .btn-secondary { background: var(--card); }
+.btn-secondary:hover { background: #fff; border-color: var(--ink-soft); }
 .btn-ghost { border-color: transparent; color: var(--muted); }
+.btn-ghost:hover { background: rgba(28, 25, 21, 0.05); color: var(--ink); }
 .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.text-link { color: var(--persimmon-deep); background: none; font-size: 13px; font-weight: 600; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.text-link { color: var(--persimmon-deep); background: none; font-size: 13px; font-weight: 600; transition: color 0.16s, opacity 0.16s; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .eyebrow { display: block; margin-bottom: 8px; color: var(--persimmon-deep); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
 .lead { max-width: 38rem; color: var(--muted); font-size: 16px; }
 .muted { color: var(--muted); }
