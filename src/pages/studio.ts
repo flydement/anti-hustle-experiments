@@ -6,6 +6,7 @@ import { paginate } from '../domain/paging';
 import { saveState } from '../state/store';
 import { pager } from '../ui/components';
 import { boot } from '../ui/boot';
+import { bindBrowseKeys } from '../ui/keys';
 import { confirmAction } from '../ui/modal';
 import { scrollContent, toast } from '../ui/shell';
 
@@ -15,6 +16,7 @@ const base = import.meta.env.BASE_URL;
 const params = new URLSearchParams(location.search);
 let pageNumber = Number(params.get('page'));
 if (!Number.isInteger(pageNumber) || pageNumber < 1) pageNumber = 1;
+let pageCount = 1;
 
 function writePage(): void {
   const next = new URLSearchParams();
@@ -26,6 +28,7 @@ function writePage(): void {
 function render(): void {
   const page = paginate(state.customExperiments, pageNumber, STUDIO_PAGE_SIZE);
   pageNumber = page.page;
+  pageCount = page.pages;
   const list = document.getElementById('studio-list')!;
   const empty = document.getElementById('empty-state')!;
   list.innerHTML = page.items.map((exp) => {
@@ -66,12 +69,20 @@ document.getElementById('studio-list')!.addEventListener('click', async (event) 
   render();
 });
 
+function turnPage(delta: number): void {
+  const next = pageNumber + delta;
+  if (next < 1 || next > pageCount) return;
+  pageNumber = next;
+  render();
+  scrollContent();
+}
+
 document.getElementById('pager-slot')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-pager]');
   if (!button || button.disabled) return;
-  pageNumber += button.dataset.pager === 'next' ? 1 : -1;
-  render();
-  scrollContent();
+  turnPage(button.dataset.pager === 'next' ? 1 : -1);
 });
+
+bindBrowseKeys(null, turnPage);
 
 render();

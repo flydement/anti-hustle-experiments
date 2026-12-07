@@ -135,6 +135,21 @@ function render(active: Experiment): void {
 
   document.getElementById('unstamp')?.addEventListener('click', () => { void undoStamp(active); });
   document.getElementById('delete-custom')?.addEventListener('click', () => { void deleteCustom(active); });
+
+  window.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const pair = neighbors(state, active.id);
+    if (event.key === 'ArrowLeft' && pair.prev) {
+      event.preventDefault();
+      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.prev.id)}`;
+    } else if (event.key === 'ArrowRight' && pair.next) {
+      event.preventDefault();
+      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.next.id)}`;
+    }
+  });
 }
 
 async function undoStamp(active: Experiment): Promise<void> {

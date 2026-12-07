@@ -50,6 +50,16 @@ test('specimen codes stay month-free and streak counts consecutive local days', 
   assert.equal(currentStreak(['2026-12-01'], today), 0);
 });
 
+test('keyword search reaches month labels and step text', () => {
+  const state = empty();
+  const december = filterExperiments(state, { q: '12月', category: 'all', status: 'all', sort: 'default', view: 'grid' });
+  assert.ok(december.length >= 5);
+  assert.ok(december.every((exp) => exp.month === 12));
+  const step = CURATED_EXPERIMENTS[0].steps[0].slice(0, 8);
+  const byStep = filterExperiments(state, { q: step, category: 'all', status: 'all', sort: 'default', view: 'grid' });
+  assert.ok(byStep.some((exp) => exp.id === CURATED_EXPERIMENTS[0].id));
+});
+
 test('filters by keyword, category, status and sorts pending first', () => {
   const state = empty();
   state.logs['exp-01'] = { completedAt: '2026-12-04T00:00:00Z', updatedAt: '2026-12-04T00:00:00Z', mood: 'calm', happiness: 9, note: '闻到橘子香' };

@@ -5,6 +5,7 @@ import { paginate } from '../domain/paging';
 import { saveState } from '../state/store';
 import { experimentCard, pager } from '../ui/components';
 import { boot } from '../ui/boot';
+import { bindBrowseKeys } from '../ui/keys';
 import { scrollContent, toast } from '../ui/shell';
 
 const loaded = boot();
@@ -16,6 +17,7 @@ const sort = document.getElementById('sort') as HTMLSelectElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
 const reset = document.getElementById('reset-filters') as HTMLButtonElement;
 let searchTimer = 0;
+let pageCount = 1;
 search.value = query.q;
 sort.value = query.sort;
 document.getElementById('library-intro')!.textContent = `馆藏现有 ${CURATED_EXPERIMENTS.length} 件策展实验，外加你写的。一次看九件。`;
@@ -40,6 +42,7 @@ function render(): void {
   const filtered = filterExperiments(state, query);
   const page = paginate(filtered, query.page, CATALOG_PAGE_SIZE);
   query.page = page.page;
+  pageCount = page.pages;
   const unfiltered = query.category === 'all' && query.status === 'all' && !query.q && query.sort === 'default';
   const customs = state.customExperiments;
   const shelf = document.getElementById('custom-shelf')!;
@@ -108,13 +111,21 @@ sort.addEventListener('change', () => {
   render();
 });
 
+function turnPage(delta: number): void {
+  const next = query.page + delta;
+  if (next < 1 || next > pageCount) return;
+  query.page = next;
+  render();
+  scrollContent();
+}
+
 document.getElementById('pager-slot')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-pager]');
   if (!button || button.disabled) return;
-  query.page += button.dataset.pager === 'next' ? 1 : -1;
-  render();
-  scrollContent();
+  turnPage(button.dataset.pager === 'next' ? 1 : -1);
 });
+
+bindBrowseKeys(search, turnPage);
 
 document.getElementById('main')!.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-save]');
