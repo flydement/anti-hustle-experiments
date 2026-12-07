@@ -16,10 +16,10 @@
       <main id="main" class="page-wrap" tabindex="-1">
         <div class="page-head"><div><span class="eyebrow">JOURNAL</span><h1>手账</h1><p>写过的话都在这里，一页六条。统计数字在洞察，不跟文字挤在一起。</p></div></div>
         <section class="filter-panel" aria-label="手账筛选">
-          <label class="search-box"><span class="sr-only">搜索手账</span><input class="input" id="search" type="search" placeholder="搜索标题或笔记" autocomplete="off" /></label>
+          <label class="search-box"><span class="sr-only">搜索手账</span><input class="input" id="search" type="search" placeholder="搜索标题或笔记，按 / 聚焦" autocomplete="off" /></label>
           <div class="mood-tabs" id="mood-tabs" role="group" aria-label="按心情筛选"></div>
         </section>
-        <div class="results-line"><span id="results-count" role="status" aria-live="polite"></span></div>
+        <div class="results-line"><span id="results-count" role="status" aria-live="polite"></span><button class="text-link" id="reset-filters" type="button" hidden>清除筛选</button></div>
         <div class="note-list" id="note-list"></div>
         <div id="pager-slot"></div>
         <div class="empty-state" id="empty-state" hidden><h3>这一页还是空白</h3><p>做完一件小事，回来写一句就好。</p><a class="btn btn-secondary" href="experiments.html">去馆藏挑一件</a></div>

@@ -99,6 +99,26 @@ function goToday(): void {
 
 document.getElementById('month-prev')!.addEventListener('click', () => move(-1));
 document.getElementById('month-next')!.addEventListener('click', () => move(1));
+
+let swipeX = 0;
+let swipeY = 0;
+let swiping = false;
+const sheet = document.querySelector<HTMLElement>('.cal-sheet')!;
+sheet.addEventListener('pointerdown', (event) => {
+  if ((event.target as HTMLElement).closest('button, a')) return;
+  swiping = true;
+  swipeX = event.clientX;
+  swipeY = event.clientY;
+});
+sheet.addEventListener('pointerup', (event) => {
+  if (!swiping) return;
+  swiping = false;
+  const dx = event.clientX - swipeX;
+  const dy = event.clientY - swipeY;
+  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+  move(dx < 0 ? 1 : -1);
+});
+sheet.addEventListener('pointercancel', () => { swiping = false; });
 document.getElementById('month-today')!.addEventListener('click', goToday);
 
 window.addEventListener('keydown', (event) => {

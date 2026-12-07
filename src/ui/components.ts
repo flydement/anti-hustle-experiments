@@ -1,6 +1,6 @@
 import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
 import { isSaved } from '../domain/experiments';
-import { escapeHtml, specimenCode, stars } from '../domain/format';
+import { escapeHtml, formatDate, specimenCode, stars } from '../domain/format';
 import type { Experiment, LabState, MoodId } from '../types';
 
 const moodById = new Map(MOOD_STAMPS.map((mood) => [mood.id, mood]));
@@ -21,7 +21,7 @@ export function experimentCard(exp: Experiment, state: LabState): string {
         <p class="card-excerpt">${escapeHtml(excerpt)}</p>
         <div class="card-foot">
           <span title="无用指数 ${exp.uselessness} / 5"><span class="sr-only">无用指数 </span>${stars(exp.uselessness)}</span>
-          ${log && mood ? `<span class="mini-stamp" style="--ink:${mood.color};--bg:${mood.bg}">${mood.label} · ${log.happiness}/10</span>` : '<span class="card-open">翻开</span>'}
+          ${log && mood ? `<span class="mini-stamp" style="--ink:${mood.color};--bg:${mood.bg}">${formatDate(log.completedAt).slice(5)} · ${mood.label} · ${log.happiness}/10</span>` : '<span class="card-open">翻开</span>'}
         </div>
       </a>
       <button class="bookmark" type="button" data-save="${escapeHtml(exp.id)}" aria-pressed="${saved}" aria-label="${saved ? `从想做中移除「${escapeHtml(exp.title)}」` : `把「${escapeHtml(exp.title)}」加入想做`}">${saved ? '已想做' : '想做'}</button>
@@ -42,7 +42,7 @@ export function stampWall(experiments: Experiment[], state: LabState): string {
 
 export function pager(page: number, pages: number): string {
   if (pages <= 1) return '';
-  return `<nav class="pager" aria-label="分页"><button type="button" data-pager="prev" ${page <= 1 ? 'disabled' : ''}>上一页</button><span>${page} / ${pages}</span><button type="button" data-pager="next" ${page >= pages ? 'disabled' : ''}>下一页</button></nav>`;
+  return `<nav class="pager" aria-label="分页"><button type="button" data-pager="prev" title="上一页，也可按左方向键" ${page <= 1 ? 'disabled' : ''}>上一页</button><span>${page} / ${pages}</span><button type="button" data-pager="next" title="下一页，也可按右方向键" ${page >= pages ? 'disabled' : ''}>下一页</button></nav>`;
 }
 
 export function moodOptions(selected: MoodId): string {

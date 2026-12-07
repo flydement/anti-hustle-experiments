@@ -89,7 +89,8 @@ export function filterExperiments(state: LabState, query: CatalogQuery): Experim
     if (query.status === 'custom' && !exp.isCustom) return false;
     if (!keyword) return true;
     const log = state.logs[exp.id];
-    return [exp.title, exp.why, exp.prompt, exp.duration, categoryName(exp.category), specimenCode(exp), log?.note || '']
+    const monthLabel = exp.month ? `${exp.month}月` : '';
+    return [exp.title, exp.why, exp.prompt, exp.steps.join(' '), exp.duration, categoryName(exp.category), specimenCode(exp), monthLabel, log?.note || '']
       .join(' ')
       .toLocaleLowerCase()
       .includes(keyword);

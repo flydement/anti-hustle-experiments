@@ -57,6 +57,7 @@ function render(): void {
   const category = CATEGORIES[exp.category];
   const done = Boolean(state.logs[exp.id]);
   const themes = Object.values(CATEGORIES).map((item) => `<a href="${base}experiments.html?category=${item.id}">${item.name}</a>`).join('');
+  const savedLink = state.savedIds.length ? `<a href="${base}experiments.html?status=saved">想做 ${state.savedIds.length}</a>` : '';
   const stampsHref = `${base}stamps.html?year=${overview.year}&month=${overview.month}`;
   root.innerHTML = `
     <div class="today-layout">
@@ -86,7 +87,7 @@ function render(): void {
       <a class="stat" href="${stampsHref}"><span>本月印章</span><strong>${overview.monthCount}</strong></a>
       <a class="stat" href="${base}report.html"><span>连续天数</span><strong>${overview.streak || '—'}</strong></a>
     </section>
-    <p class="theme-line"><span>或者按主题逛</span>${themes}</p>`;
+    <p class="theme-line"><span>或者按主题逛</span>${themes}${savedLink}</p>`;
   document.getElementById('redraw')!.addEventListener('click', () => {
     const previousPick = state.todayPick ? { ...state.todayPick } : null;
     const next = assignToday(state, { excludeId: exp.id, now });
