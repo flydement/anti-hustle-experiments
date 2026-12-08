@@ -1,15 +1,14 @@
 import '../styles/main.css';
 import { MANIFESTOS } from '../data/experiments';
-import { escapeHtml, formatDate, specimenCode } from '../domain/format';
+import { escapeHtml, formatDate, localDateKey, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
 import { renderPoster } from '../features/poster';
-import { downloadBlob, loadState, saveState } from '../state/store';
-import { renderShell, toast } from '../ui/shell';
+import { downloadBlob, saveState } from '../state/store';
+import { boot } from '../ui/boot';
+import { toast } from '../ui/shell';
 
-renderShell();
-const loaded = loadState();
+const loaded = boot();
 const state = loaded.state;
-if (loaded.warning) toast(loaded.warning, 'error');
 const stats = computeStats(state);
 const canvas = document.getElementById('poster-canvas') as HTMLCanvasElement;
 const author = document.getElementById('author') as HTMLInputElement;
@@ -66,7 +65,7 @@ document.getElementById('download')!.addEventListener('click', () => {
   render();
   canvas.toBlob((blob) => {
     if (!blob) { toast('海报导出失败，请重试。', 'error'); return; }
-    downloadBlob(blob, `anti-hustle-report-${new Date().toISOString().slice(0, 10)}.png`);
+    downloadBlob(blob, `anti-hustle-report-${localDateKey()}.png`);
     toast('高清海报已导出。');
   }, 'image/png');
 });

@@ -28,18 +28,6 @@ export function experimentCard(exp: Experiment, state: LabState): string {
     </article>`;
 }
 
-export function stampWall(experiments: Experiment[], state: LabState): string {
-  return experiments.map((exp) => {
-    const log = state.logs[exp.id];
-    const mood = log ? moodById.get(log.mood) : null;
-    const category = CATEGORIES[exp.category];
-    return `<a class="stamp-cell ${log ? 'is-done' : ''}" href="${import.meta.env.BASE_URL}experiment.html?id=${encodeURIComponent(exp.id)}" style="--ink:${mood?.color || category.color};--bg:${mood?.bg || category.softBg}" aria-label="${escapeHtml(exp.title)}${log ? `，已完成，${mood?.label}，${log.happiness} 分` : '，待体验'}">
-      <span class="stamp-mark">${log ? mood?.mark || '印' : category.glyph}</span>
-      <span class="stamp-copy"><strong>${escapeHtml(exp.title)}</strong><small>${specimenCode(exp)} · ${escapeHtml(exp.duration)}${log ? ` · ${mood?.label} ${log.happiness}/10` : ''}</small></span>
-    </a>`;
-  }).join('');
-}
-
 export function pager(page: number, pages: number): string {
   if (pages <= 1) return '';
   return `<nav class="pager" aria-label="分页"><button type="button" data-pager="prev" title="上一页，也可按左方向键" ${page <= 1 ? 'disabled' : ''}>上一页</button><span>${page} / ${pages}</span><button type="button" data-pager="next" title="下一页，也可按右方向键" ${page >= pages ? 'disabled' : ''}>下一页</button></nav>`;

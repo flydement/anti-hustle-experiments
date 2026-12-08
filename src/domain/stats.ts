@@ -1,6 +1,44 @@
 import { CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
 import type { LabState, LabStats, MoodId } from '../types';
 import { allExperiments, DURATION_MINUTES } from './experiments';
+import { currentStreak, localDateKey, pad } from './format';
+
+export interface ActivitySummary {
+  year: number;
+  month: number;
+  monthCount: number;
+  streak: number;
+  weekCount: number;
+}
+
+export function computeActivitySummary(state: LabState, now = new Date()): ActivitySummary {
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const prefix = `${year}-${pad(month)}-`;
+  const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+  const dayKeys = new Set<string>();
+  let monthCount = 0;
+  let weekCount = 0;
+
+  for (const exp of allExperiments(state)) {
+    const log = state.logs[exp.id];
+    if (!log) continue;
+    const timestamp = Date.parse(log.completedAt);
+    if (Number.isNaN(timestamp)) continue;
+    const key = localDateKey(new Date(timestamp));
+    dayKeys.add(key);
+    if (key.startsWith(prefix)) monthCount += 1;
+    if (timestamp >= weekAgo) weekCount += 1;
+  }
+
+  return {
+    year,
+    month,
+    monthCount,
+    streak: currentStreak(dayKeys, now),
+    weekCount,
+  };
+}
 
 export function computeStats(state: LabState): LabStats {
   const donePairs = allExperiments(state)

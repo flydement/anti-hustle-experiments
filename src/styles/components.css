@@ -152,6 +152,8 @@
 .note-item-head strong { font-family: var(--serif); }
 
 .mood-bar-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 12px; font-size: 13px; }
+.mood-bar-row.is-link { padding: 4px 6px; margin-inline: -6px; border-radius: 10px; transition: background 0.16s; }
+.mood-bar-row.is-link:hover { background: var(--paper); }
 .mood-bar-track { height: 8px; overflow: hidden; border-radius: 99px; background: var(--paper-2); }
 .mood-bar-fill { height: 100%; border-radius: 99px; background: var(--mood-color); transition: width 0.35s var(--ease); }
 .metric-grid, .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

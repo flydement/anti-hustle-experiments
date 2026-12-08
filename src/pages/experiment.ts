@@ -6,7 +6,7 @@ import { saveState } from '../state/store';
 import { moodOptions } from '../ui/components';
 import { boot } from '../ui/boot';
 import { confirmAction } from '../ui/modal';
-import { toast } from '../ui/shell';
+import { flashToast, toast } from '../ui/shell';
 import type { Experiment, LogEntry, MoodId } from '../types';
 
 const loaded = boot();
@@ -21,15 +21,31 @@ if (!exp) {
 } else {
   document.title = `${exp.title} · 无用快乐实验室`;
   render(exp);
+  window.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const pair = neighbors(state, exp.id);
+    if (event.key === 'ArrowLeft' && pair.prev) {
+      event.preventDefault();
+      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.prev.id)}`;
+    } else if (event.key === 'ArrowRight' && pair.next) {
+      event.preventDefault();
+      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.next.id)}`;
+    }
+  });
 }
 
 function render(active: Experiment): void {
   const category = CATEGORIES[active.category];
   const log = state.logs[active.id];
+  const activeMood = log ? MOOD_STAMPS.find((mood) => mood.id === log.mood) : null;
   const checked = new Set(state.checks[active.id] ?? []);
   const saved = isSaved(state, active.id);
   const beside = neighbors(state, active.id);
   const stepPercent = active.steps.length ? Math.round((checked.size / active.steps.length) * 100) : 0;
+  const sealStyle = activeMood ? ` style="--ink:${activeMood.color};--bg:${activeMood.bg}"` : '';
   root.innerHTML = `
     <div class="experiment-layout">
       <article class="experiment-guide" style="--accent:${category.color}">
@@ -51,9 +67,9 @@ function render(active: Experiment): void {
         </nav>
       </article>
       <form class="notebook" id="notebook-form" novalidate>
-        <h2>${log ? '这页手账' : '盖一枚章'}</h2>
+        <h2 id="notebook-heading">${log ? '这页手账' : '盖一枚章'}</h2>
         <p>写给自己的一句就够，不必工整。</p>
-        <div class="saved-seal ${log ? 'is-visible' : ''}" id="saved-seal"><b>${log ? MOOD_STAMPS.find((mood) => mood.id === log.mood)?.mark : '印'}</b><div><strong id="seal-title">${log ? '印章已经盖下' : ''}</strong><span id="seal-meta">${log ? `${formatDate(log.completedAt)} · ${log.happiness}/10` : ''}</span></div></div>
+        <div class="saved-seal ${log ? 'is-visible' : ''}" id="saved-seal"${sealStyle}><b>${activeMood?.mark || '印'}</b><div><strong id="seal-title">${log ? '印章已经盖下' : ''}</strong><span id="seal-meta">${log ? `${formatDate(log.completedAt)} · ${log.happiness}/10` : ''}</span></div></div>
         <div class="field"><label for="note">田野笔记</label><textarea class="textarea" id="note" rows="5" maxlength="500" placeholder="${escapeHtml(active.prompt)}">${escapeHtml(log?.note || '')}</textarea><div class="field-hint"><span id="char-count">${log?.note.length || 0}</span> / 500</div></div>
         <fieldset class="fieldset"><legend>此刻的心情</legend><div class="mood-picker">${moodOptions(log?.mood || MOOD_STAMPS[0].id)}</div></fieldset>
         <div class="field"><label for="happiness">快乐指数，1 到 10</label><div class="range-row"><input id="happiness" type="range" min="1" max="10" value="${log?.happiness || 8}" /><output id="happiness-output" for="happiness">${log?.happiness || 8}</output></div></div>
@@ -67,20 +83,29 @@ function render(active: Experiment): void {
   note.addEventListener('input', () => { document.getElementById('char-count')!.textContent = String(note.value.length); });
   range.addEventListener('input', () => { (document.getElementById('happiness-output') as HTMLOutputElement).value = range.value; });
 
+  const syncStepUi = (indexes: number[]): void => {
+    const selected = new Set(indexes);
+    document.querySelectorAll<HTMLInputElement>('[data-step]').forEach((input) => {
+      input.checked = selected.has(Number(input.dataset.step));
+    });
+    document.querySelectorAll<HTMLLIElement>('#steps li').forEach((item, index) => item.classList.toggle('is-checked', selected.has(index)));
+    const nextPercent = active.steps.length ? Math.round((selected.size / active.steps.length) * 100) : 0;
+    document.getElementById('step-bar-fill')!.style.width = `${nextPercent}%`;
+    document.getElementById('step-progress')!.textContent = `已点过 ${selected.size} / ${active.steps.length} 步。不用做完也可以盖章。`;
+  };
+
   document.getElementById('steps')!.addEventListener('change', () => {
     const indexes = [...document.querySelectorAll<HTMLInputElement>('[data-step]:checked')].map((input) => Number(input.dataset.step));
-    document.querySelectorAll<HTMLLIElement>('#steps li').forEach((item, index) => item.classList.toggle('is-checked', indexes.includes(index)));
-    const nextPercent = active.steps.length ? Math.round((indexes.length / active.steps.length) * 100) : 0;
-    document.getElementById('step-bar-fill')!.style.width = `${nextPercent}%`;
-    document.getElementById('step-progress')!.textContent = `已点过 ${indexes.length} / ${active.steps.length} 步。不用做完也可以盖章。`;
-    const previous = state.checks[active.id] ? [...state.checks[active.id]] : undefined;
+    const previous = state.checks[active.id] ? [...state.checks[active.id]] : [];
     setStepChecks(state, active.id, indexes);
     const result = saveState(state);
     if (!result.ok) {
-      if (previous) state.checks[active.id] = previous;
-      else delete state.checks[active.id];
+      setStepChecks(state, active.id, previous);
+      syncStepUi(previous);
       toast(result.message, 'error');
+      return;
     }
+    syncStepUi(indexes);
   });
 
   document.getElementById('save-toggle')!.addEventListener('click', () => {
@@ -118,11 +143,14 @@ function render(active: Experiment): void {
     }
     const mood = MOOD_STAMPS.find((item) => item.id === entry.mood)!;
     const seal = document.getElementById('saved-seal')!;
+    seal.style.setProperty('--ink', mood.color);
+    seal.style.setProperty('--bg', mood.bg);
     seal.classList.remove('is-fresh');
     seal.classList.add('is-visible');
     void seal.offsetWidth;
     seal.classList.add('is-fresh');
     seal.querySelector('b')!.textContent = mood.mark;
+    document.getElementById('notebook-heading')!.textContent = '这页手账';
     document.getElementById('seal-title')!.textContent = '印章已经盖下';
     document.getElementById('seal-meta')!.textContent = `${formatDate(entry.completedAt)} · ${entry.happiness}/10`;
     document.getElementById('submit-log')!.textContent = '更新这页手账';
@@ -142,21 +170,6 @@ function render(active: Experiment): void {
 
   document.getElementById('unstamp')?.addEventListener('click', () => { void undoStamp(active); });
   document.getElementById('delete-custom')?.addEventListener('click', () => { void deleteCustom(active); });
-
-  window.addEventListener('keydown', (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (document.querySelector('dialog[open]')) return;
-    const target = event.target;
-    if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
-    const pair = neighbors(state, active.id);
-    if (event.key === 'ArrowLeft' && pair.prev) {
-      event.preventDefault();
-      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.prev.id)}`;
-    } else if (event.key === 'ArrowRight' && pair.next) {
-      event.preventDefault();
-      location.href = `${base}experiment.html?id=${encodeURIComponent(pair.next.id)}`;
-    }
-  });
 }
 
 async function undoStamp(active: Experiment): Promise<void> {
@@ -174,7 +187,8 @@ async function undoStamp(active: Experiment): Promise<void> {
     toast(result.message, 'error');
     return;
   }
-  location.reload();
+  render(active);
+  toast('已撤销这枚印章。', 'info');
 }
 
 async function deleteCustom(active: Experiment): Promise<void> {
@@ -184,14 +198,10 @@ async function deleteCustom(active: Experiment): Promise<void> {
   removeCustomExperiment(state, active.id);
   const result = saveState(state);
   if (!result.ok) {
-    state.logs = snapshot.logs;
-    state.customExperiments = snapshot.customExperiments;
-    state.savedIds = snapshot.savedIds;
-    state.checks = snapshot.checks;
-    state.todayPick = snapshot.todayPick;
-    state.prefs = snapshot.prefs;
+    Object.assign(state, snapshot);
     toast(result.message, 'error');
     return;
   }
+  flashToast(`已删除「${active.title}」。`, 'info');
   location.href = `${base}studio.html`;
 }

@@ -12,6 +12,8 @@ const loaded = boot();
 const state = loaded.state;
 const query = readCatalogQuery();
 const grid = document.getElementById('experiment-grid') as HTMLElement;
+const categoryTabs = document.getElementById('category-tabs') as HTMLElement;
+const statusTabs = document.getElementById('status-tabs') as HTMLElement;
 const search = document.getElementById('search') as HTMLInputElement;
 const sort = document.getElementById('sort') as HTMLSelectElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
@@ -22,13 +24,20 @@ search.value = query.q;
 sort.value = query.sort;
 document.getElementById('library-intro')!.textContent = `馆藏现有 ${CURATED_EXPERIMENTS.length} 件策展实验，外加你写的。一次看九件。`;
 
+categoryTabs.innerHTML = [
+  { id: 'all', name: '全部主题' },
+  ...Object.values(CATEGORIES),
+].map((category) => `<button type="button" class="category-tab" data-category="${category.id}" aria-pressed="${query.category === category.id}">${category.name}</button>`).join('');
+
 function syncControls(): void {
-  document.getElementById('category-tabs')!.innerHTML = [
-    { id: 'all', name: '全部主题' },
-    ...Object.values(CATEGORIES),
-  ].map((category) => `<button type="button" class="category-tab" data-category="${category.id}" aria-pressed="${query.category === category.id}">${category.name}</button>`).join('');
-  document.getElementById('status-tabs')!.querySelectorAll('button').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.status === query.status));
+  categoryTabs.querySelectorAll<HTMLButtonElement>('[data-category]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.category === query.category));
+  });
+  statusTabs.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((button) => {
+    const status = button.dataset.status;
+    button.setAttribute('aria-pressed', String(status === query.status));
+    if (status === 'saved') button.textContent = state.savedIds.length ? `想做 (${state.savedIds.length})` : '想做';
+    if (status === 'custom') button.textContent = state.customExperiments.length ? `自创 (${state.customExperiments.length})` : '自创';
   });
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.view === query.view));
@@ -140,6 +149,9 @@ document.getElementById('main')!.addEventListener('click', (event) => {
   }
   toast(saved ? '已放进想做。' : '已从想做拿开。', 'info');
   render();
+  if (query.status !== 'saved') {
+    document.querySelector<HTMLButtonElement>(`[data-save="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }
 });
 
 function clearFilters(): void {

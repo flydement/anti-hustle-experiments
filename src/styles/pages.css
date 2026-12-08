@@ -67,9 +67,9 @@
 .notebook { position: sticky; top: 18px; display: grid; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow-sm); }
 .notebook h2 { margin: 0; font-size: 1.45rem; }
 .notebook > p { margin: 0; color: var(--muted); }
-.saved-seal { display: none; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: #f7f3ea; }
+.saved-seal { display: none; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--bg, #f7f3ea); }
 .saved-seal.is-visible { display: flex; }
-.saved-seal b { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 auto; border: 2px solid var(--persimmon); border-radius: 50%; color: var(--persimmon); font: 700 22px var(--serif); transform: rotate(-8deg); }
+.saved-seal b { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 auto; border: 2px solid var(--ink, var(--persimmon)); border-radius: 50%; color: var(--ink, var(--persimmon)); font: 700 22px var(--serif); transform: rotate(-8deg); }
 .saved-seal.is-fresh b { animation: sealPress 0.36s var(--ease); }
 @keyframes sealPress { from { opacity: 0; transform: rotate(-18deg) scale(1.28); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
 .saved-seal strong, .saved-seal span { display: block; }

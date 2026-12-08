@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
 import { currentStreak, daysInMonth, shiftMonth, specimenCode } from '../src/domain/format';
-import { filterExperiments } from '../src/domain/experiments';
+import { filterExperiments, setStepChecks } from '../src/domain/experiments';
 import { paginate } from '../src/domain/paging';
-import { computeStats } from '../src/domain/stats';
+import { computeActivitySummary, computeStats } from '../src/domain/stats';
 import { assignToday, currentToday } from '../src/domain/today';
 import { applyBackup } from '../src/state/store';
 import { normalizeState, parseBackup } from '../src/state/validation';
@@ -145,4 +145,25 @@ test('normalization keeps wishlist, step checks and drops broken references', ()
   applyBackup(state, incoming, 'merge');
   assert.deepEqual(state.savedIds, ['exp-01', 'exp-02']);
   assert.equal(state.logs['exp-02'].happiness, 7);
+});
+
+test('activity summary aggregates monthly count, weekly count and streak', () => {
+  const state = empty();
+  state.logs['exp-01'] = { completedAt: '2026-12-03T10:00:00', updatedAt: '2026-12-03T10:00:00', mood: 'calm', happiness: 8, note: '' };
+  state.logs['exp-02'] = { completedAt: '2026-12-04T10:00:00', updatedAt: '2026-12-04T10:00:00', mood: 'bright', happiness: 9, note: '' };
+  state.logs['exp-03'] = { completedAt: '2026-11-20T10:00:00', updatedAt: '2026-11-20T10:00:00', mood: 'tender', happiness: 7, note: '' };
+  const summary = computeActivitySummary(state, new Date(2026, 11, 5, 12, 0, 0));
+  assert.equal(summary.year, 2026);
+  assert.equal(summary.month, 12);
+  assert.equal(summary.monthCount, 2);
+  assert.equal(summary.weekCount, 2);
+  assert.equal(summary.streak, 2);
+});
+
+test('setStepChecks deduplicates, sorts and removes empty entries', () => {
+  const state = empty();
+  setStepChecks(state, 'exp-01', [2, 0, 2, -1]);
+  assert.deepEqual(state.checks['exp-01'], [0, 2]);
+  setStepChecks(state, 'exp-01', []);
+  assert.equal('exp-01' in state.checks, false);
 });

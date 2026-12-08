@@ -1,29 +1,15 @@
 import '../styles/main.css';
 import { CATEGORIES, CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
-import { currentStreak, escapeHtml, formatDate, formatMinutes, localDateKey, pad, specimenCode } from '../domain/format';
-import { computeStats } from '../domain/stats';
+import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
+import { computeActivitySummary, computeStats } from '../domain/stats';
 import { boot } from '../ui/boot';
 
 const loaded = boot();
 const state = loaded.state;
 const stats = computeStats(state);
 const now = new Date();
-const year = now.getFullYear();
-const month = now.getMonth() + 1;
-const monthPrefix = `${year}-${pad(month)}-`;
-const dayKeys = new Set<string>();
-let monthCount = 0;
-for (const { log } of stats.donePairs) {
-  const date = new Date(log.completedAt);
-  if (Number.isNaN(date.getTime())) continue;
-  const key = localDateKey(date);
-  dayKeys.add(key);
-  if (key.startsWith(monthPrefix)) monthCount += 1;
-}
-const streak = currentStreak(dayKeys, now);
-const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-const weekCount = stats.donePairs.filter(({ log }) => Date.parse(log.completedAt) >= weekAgo).length;
+const { year, month, monthCount, streak, weekCount } = computeActivitySummary(state, now);
 const base = import.meta.env.BASE_URL;
 
 document.getElementById('metric-grid')!.innerHTML = [
@@ -37,14 +23,17 @@ document.getElementById('category-chart')!.innerHTML = Object.values(CATEGORIES)
   const items = allExperiments(state).filter((exp) => exp.category === category.id);
   const done = items.filter((exp) => state.logs[exp.id]).length;
   const percent = items.length ? Math.round((done / items.length) * 100) : 0;
-  return `<div class="mood-bar-row" style="--mood-color:${category.color}"><span>${category.name}</span><div class="mood-bar-track" role="img" aria-label="${category.name} ${done} / ${items.length}"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${done} / ${items.length}</span></div>`;
+  return `<a class="mood-bar-row is-link" href="${base}experiments.html?category=${category.id}" style="--mood-color:${category.color}"><span>${category.name}</span><div class="mood-bar-track" role="img" aria-label="${category.name} ${done} / ${items.length}"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${done} / ${items.length}</span></a>`;
 }).join('');
 
 document.getElementById('mood-chart')!.innerHTML = stats.totalDone
   ? MOOD_STAMPS.map((mood) => {
     const count = stats.moodCounts[mood.id];
     const percent = Math.round((count / stats.totalDone) * 100);
-    return `<div class="mood-bar-row" style="--mood-color:${mood.color}"><span>${mood.label}</span><div class="mood-bar-track" role="img" aria-label="${mood.label} ${count} 次，占 ${percent}%"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${count} 次</span></div>`;
+    const bar = `<span>${mood.label}</span><div class="mood-bar-track" role="img" aria-label="${mood.label} ${count} 次，占 ${percent}%"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${count} 次</span>`;
+    return count > 0
+      ? `<a class="mood-bar-row is-link" href="${base}journal.html?mood=${mood.id}" style="--mood-color:${mood.color}">${bar}</a>`
+      : `<div class="mood-bar-row" style="--mood-color:${mood.color}">${bar}</div>`;
   }).join('')
   : '<p class="muted">还没有心情印章。</p>';
 

@@ -10,6 +10,7 @@ import type { LabState } from '../types';
 const loaded = boot();
 const state = loaded.state;
 const fileInput = document.getElementById('import-file') as HTMLInputElement;
+let activeWarning = loaded.warning;
 let pending: LabState | null = null;
 
 function updateSummary(): void {
@@ -19,7 +20,7 @@ function updateSummary(): void {
   document.getElementById('storage-summary')!.textContent = `${logs} 枚印章 · ${state.customExperiments.length} 件自创 · ${state.savedIds.length} 件想做`;
   document.getElementById('storage-bytes')!.textContent = `大约 ${(bytes / 1024).toFixed(1)} KB，浏览器通常给这个站点约 5 MB`;
   document.getElementById('storage-fill')!.style.width = `${Math.min(100, (bytes / (5 * 1024 * 1024)) * 100)}%`;
-  document.getElementById('storage-notice')!.innerHTML = loaded.warning ? `<div class="notice notice-error">${escapeHtml(loaded.warning)}</div>` : '';
+  document.getElementById('storage-notice')!.innerHTML = activeWarning ? `<div class="notice notice-error">${escapeHtml(activeWarning)}</div>` : '';
 }
 
 document.getElementById('export')!.addEventListener('click', () => {
@@ -64,6 +65,7 @@ fileInput.addEventListener('change', async () => {
         return;
       }
       pending = null;
+      activeWarning = undefined;
       updateSummary();
       toast('备份已恢复。');
     });
@@ -85,6 +87,7 @@ document.getElementById('clear-data')!.addEventListener('click', async () => {
     toast(result.message, 'error');
     return;
   }
+  activeWarning = undefined;
   updateSummary();
   toast('本地手账已清空。');
 });

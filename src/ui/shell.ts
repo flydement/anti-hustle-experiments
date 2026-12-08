@@ -50,10 +50,16 @@ export function renderShell(): void {
         toggle?.setAttribute('aria-expanded', 'false');
       });
     });
-    window.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !header.classList.contains('is-open')) return;
+    const closeMenu = (): void => {
+      if (!header.classList.contains('is-open')) return;
       header.classList.remove('is-open');
       toggle?.setAttribute('aria-expanded', 'false');
+    };
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMenu();
+    });
+    document.addEventListener('click', (event) => {
+      if (!header.contains(event.target as Node)) closeMenu();
     });
   }
 
@@ -84,7 +90,11 @@ export function scrollContent(): void {
   document.getElementById('main')?.focus({ preventScroll: true });
 }
 
-export function toast(message: string, variant: 'success' | 'error' | 'info' = 'success'): void {
+const FLASH_TOAST_KEY = 'anti_hustle_flash_toast';
+
+export type ToastVariant = 'success' | 'error' | 'info';
+
+export function toast(message: string, variant: ToastVariant = 'success'): void {
   let region = document.getElementById('toast-region');
   if (!region) {
     region = document.createElement('div');
@@ -102,6 +112,29 @@ export function toast(message: string, variant: 'success' | 'error' | 'info' = '
     item.classList.add('is-leaving');
     window.setTimeout(() => item.remove(), 220);
   }, 4200);
+}
+
+export function flashToast(message: string, variant: ToastVariant = 'success'): void {
+  try {
+    sessionStorage.setItem(FLASH_TOAST_KEY, JSON.stringify({ message, variant }));
+  } catch {
+    /* Ignore blocked sessionStorage. */
+  }
+}
+
+export function consumeFlashToast(): void {
+  try {
+    const raw = sessionStorage.getItem(FLASH_TOAST_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(FLASH_TOAST_KEY);
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && 'message' in parsed && typeof parsed.message === 'string') {
+      const variant = 'variant' in parsed && (parsed.variant === 'error' || parsed.variant === 'info') ? parsed.variant : 'success';
+      toast(parsed.message, variant);
+    }
+  } catch {
+    /* Ignore blocked or malformed flash toast. */
+  }
 }
 
 export function setFieldError(input: HTMLElement, message: string): void {

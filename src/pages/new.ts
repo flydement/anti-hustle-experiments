@@ -1,9 +1,10 @@
 import '../styles/main.css';
 import { CATEGORIES, DURATION_OPTIONS } from '../data/experiments';
+import { setStepChecks } from '../domain/experiments';
 import { specimenCode } from '../domain/format';
 import { saveState } from '../state/store';
 import { boot } from '../ui/boot';
-import { clearFieldError, setFieldError, toast } from '../ui/shell';
+import { clearFieldError, flashToast, setFieldError, toast } from '../ui/shell';
 import type { Experiment } from '../types';
 
 const loaded = boot();
@@ -57,13 +58,25 @@ picker.addEventListener('keydown', (event) => {
   renderStars(true);
 });
 
+const stepHint = document.getElementById('steps-hint');
+const parseSteps = (value: string): string[] =>
+  value.split(/\r?\n/).map((line) => line.replace(/^\s*\d+[.、)\s]+/, '').trim()).filter(Boolean);
+
+function updateStepHint(): void {
+  if (!stepHint) return;
+  const count = parseSteps(steps.value).length;
+  stepHint.textContent = count > 6 ? `当前 ${count} 步，保存时只保留前 6 步。` : `已写 ${count} / 6 步`;
+}
+updateStepHint();
+steps.addEventListener('input', updateStepHint);
+
 [title, steps].forEach((input) => input.addEventListener('input', () => clearFieldError(input)));
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   clearFieldError(title);
   clearFieldError(steps);
   const cleanTitle = title.value.trim();
-  const cleanSteps = steps.value.split(/\r?\n/).map((line) => line.replace(/^\s*\d+[.、)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+  const cleanSteps = parseSteps(steps.value).slice(0, 6);
   let valid = true;
   if (!cleanTitle) { setFieldError(title, '先给它起一个名字。'); valid = false; }
   if (!cleanSteps.length) { setFieldError(steps, '至少写下一步怎么玩。'); valid = false; }
@@ -82,7 +95,7 @@ form.addEventListener('submit', (event) => {
     prompt: prompt.value.trim().slice(0, 80) || '做完之后，脑子里留下的第一个画面是什么？',
   };
   const previousChecks = state.checks[next.id] ? [...state.checks[next.id]] : undefined;
-  if (state.checks[next.id]) state.checks[next.id] = state.checks[next.id].filter((index) => index < next.steps.length);
+  if (state.checks[next.id]) setStepChecks(state, next.id, state.checks[next.id].filter((index) => index < next.steps.length));
   const previous = state.customExperiments.map((item) => ({ ...item, steps: [...item.steps] }));
   if (editing) {
     const index = state.customExperiments.findIndex((item) => item.id === editing.id);
@@ -98,6 +111,6 @@ form.addEventListener('submit', (event) => {
     toast(result.message, 'error');
     return;
   }
-  toast(editing ? '实验已更新。' : `已收录 ${specimenCode(next)}。`);
+  flashToast(editing ? '实验已更新。' : `已收录 ${specimenCode(next)}。`);
   location.href = `${base}experiment.html?id=${encodeURIComponent(next.id)}`;
 });

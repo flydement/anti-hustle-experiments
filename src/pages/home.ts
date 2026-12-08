@@ -1,8 +1,7 @@
 import '../styles/main.css';
 import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS } from '../data/experiments';
-import { allExperiments } from '../domain/experiments';
-import { currentStreak, escapeHtml, formatDate, greeting, localDateKey, pad, specimenCode } from '../domain/format';
-import { computeStats } from '../domain/stats';
+import { escapeHtml, formatDate, greeting, specimenCode } from '../domain/format';
+import { computeActivitySummary, computeStats } from '../domain/stats';
 import { assignToday, currentToday } from '../domain/today';
 import { saveState } from '../state/store';
 import { boot } from '../ui/boot';
@@ -12,24 +11,6 @@ const loaded = boot();
 const state = loaded.state;
 const root = document.getElementById('today-root')!;
 const base = import.meta.env.BASE_URL;
-
-function stampOverview(now = new Date()): { monthCount: number; streak: number; year: number; month: number } {
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  const prefix = `${year}-${pad(month)}-`;
-  const dayKeys = new Set<string>();
-  let monthCount = 0;
-  for (const exp of allExperiments(state)) {
-    const log = state.logs[exp.id];
-    if (!log) continue;
-    const date = new Date(log.completedAt);
-    if (Number.isNaN(date.getTime())) continue;
-    const key = localDateKey(date);
-    dayKeys.add(key);
-    if (key.startsWith(prefix)) monthCount += 1;
-  }
-  return { monthCount, streak: currentStreak(dayKeys, now), year, month };
-}
 
 function manifesto(): string {
   if (state.prefs.manifestoIndex === 'custom') return state.prefs.customManifesto || MANIFESTOS[0];
@@ -51,7 +32,7 @@ function render(animateCard = false): void {
     return;
   }
   const stats = computeStats(state);
-  const overview = stampOverview(now);
+  const overview = computeActivitySummary(state, now);
   const percent = Math.round((stats.curatedDoneCount / CURATED_EXPERIMENTS.length) * 100);
   const { exp, replay } = pick;
   const category = CATEGORIES[exp.category];

@@ -1,3 +1,4 @@
+import { localDateKey } from '../domain/format';
 import type { LabState, SaveResult } from '../types';
 import { createBackup, normalizePrefs, normalizeState } from './validation';
 
@@ -61,7 +62,7 @@ export function applyBackup(current: LabState, incoming: LabState, mode: 'merge'
 
 export function downloadJson(state: LabState): void {
   const blob = new Blob([JSON.stringify(createBackup(state), null, 2)], { type: 'application/json' });
-  downloadBlob(blob, `anti-hustle-lab-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  downloadBlob(blob, `anti-hustle-lab-backup-${localDateKey()}.json`);
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {

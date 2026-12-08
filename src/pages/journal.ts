@@ -11,18 +11,24 @@ import { scrollContent } from '../ui/shell';
 
 const loaded = boot();
 const state = loaded.state;
+const base = import.meta.env.BASE_URL;
 const query = readJournalQuery();
 const search = document.getElementById('search') as HTMLInputElement;
+const moodTabs = document.getElementById('mood-tabs') as HTMLElement;
 const list = document.getElementById('note-list') as HTMLElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
 let searchTimer = 0;
 let pageCount = 1;
 search.value = query.q;
 
+moodTabs.innerHTML = [{ id: 'all', label: '全部心情' }, ...MOOD_STAMPS].map((mood) =>
+  `<button type="button" data-mood="${mood.id}" aria-pressed="${query.mood === mood.id}">${mood.label}</button>`
+).join('');
+
 function render(): void {
-  document.getElementById('mood-tabs')!.innerHTML = [{ id: 'all', label: '全部心情' }, ...MOOD_STAMPS].map((mood) =>
-    `<button type="button" data-mood="${mood.id}" aria-pressed="${query.mood === mood.id}">${mood.label}</button>`
-  ).join('');
+  moodTabs.querySelectorAll<HTMLButtonElement>('[data-mood]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mood === query.mood));
+  });
   const notes = filterNotes(state, query);
   const page = paginate(notes, query.page, JOURNAL_PAGE_SIZE);
   query.page = page.page;
@@ -35,7 +41,7 @@ function render(): void {
   empty.querySelector('p')!.textContent = filtered ? '换个词，或清除筛选再看全部。' : '做完一件小事，回来写一句就好。';
   list.innerHTML = page.items.map(({ exp, log }) => {
     const mood = MOOD_STAMPS.find((item) => item.id === log.mood);
-    return `<a class="note-item" href="experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这页没有文字，印章已经记得。')}</p></a>`;
+    return `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${specimenCode(exp)} · ${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${formatDate(log.completedAt)} · ${log.happiness}/10</span></div><p>${escapeHtml(log.note || '这页没有文字，印章已经记得。')}</p></a>`;
   }).join('');
   document.getElementById('pager-slot')!.innerHTML = pager(page.page, page.pages);
   list.hidden = page.total === 0;

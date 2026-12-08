@@ -59,7 +59,7 @@ function render(): void {
   const offset = mondayOffset(year, month);
   let monthCount = 0;
   const cells = [
-    ...Array.from({ length: offset }, () => '<span class="day-pad"></span>'),
+    ...Array.from({ length: offset }, () => '<span class="day-pad" aria-hidden="true"></span>'),
     ...Array.from({ length: days }, (_, dayIndex) => {
       const day = dayIndex + 1;
       const key = `${year}-${pad(month)}-${pad(day)}`;
@@ -154,7 +154,8 @@ document.getElementById('month-grid')!.addEventListener('click', (event) => {
     <div class="dialog-head"><h2>${Number(y)}年${Number(m)}月${Number(d)}日 · ${sorted.length} 枚</h2><button class="icon-btn" type="button" data-close aria-label="关闭">✕</button></div>
     <div class="dialog-body"><div class="note-list">${sorted.map(({ exp, log }) => {
       const mood = moodById.get(log.mood);
-      return `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${log.happiness}/10</span></div></a>`;
+      const preview = log.note ? `<p>${escapeHtml(log.note.length > 60 ? `${log.note.slice(0, 60)}…` : log.note)}</p>` : '';
+      return `<a class="note-item" href="${base}experiment.html?id=${encodeURIComponent(exp.id)}"><div class="note-item-head"><strong>${escapeHtml(exp.title)}</strong><span>${mood?.label || ''} · ${log.happiness}/10</span></div>${preview}</a>`;
     }).join('')}</div></div>`;
   document.body.appendChild(dialog);
   wireDialog(dialog);

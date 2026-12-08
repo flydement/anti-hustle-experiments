@@ -13,18 +13,38 @@ export interface PosterOptions {
 const moodById = new Map(MOOD_STAMPS.map((mood) => [mood.id, mood]));
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const paragraphs = text.replace(/\r\n?/g, '\n').split('\n');
   const lines: string[] = [];
-  let line = '';
-  for (const char of text) {
-    const test = line + char;
-    if (ctx.measureText(test).width > maxWidth && line) {
+  let truncated = false;
+  for (let pIndex = 0; pIndex < paragraphs.length; pIndex += 1) {
+    const paragraph = paragraphs[pIndex];
+    let line = '';
+    for (const char of paragraph) {
+      const test = line + char;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = char;
+        if (lines.length === maxLines) {
+          truncated = true;
+          break;
+        }
+      } else {
+        line = test;
+      }
+    }
+    if (truncated) break;
+    if (line) {
       lines.push(line);
-      line = char;
-      if (lines.length === maxLines - 1) break;
-    } else line = test;
+      if (lines.length === maxLines) {
+        if (pIndex < paragraphs.length - 1) truncated = true;
+        break;
+      }
+    }
   }
-  if (lines.length < maxLines && line) lines.push(line);
-  if (lines.length === maxLines && lines.join('').length < text.length) lines[maxLines - 1] = `${lines[maxLines - 1].slice(0, -1)}…`;
+  if (truncated && lines.length) {
+    const last = lines[lines.length - 1];
+    lines[lines.length - 1] = `${last.slice(0, Math.max(0, last.length - 1))}…`;
+  }
   return lines;
 }
 
@@ -35,8 +55,8 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   const W = canvas.width;
   const H = canvas.height;
   const serif = "'Noto Serif SC', 'Songti SC', Georgia, serif";
-  const sans = "'Noto Sans SC', -apple-system, sans-serif";
-  const mono = "'JetBrains Mono', monospace";
+  const sans = "'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', -apple-system, sans-serif";
+  const mono = "'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
   ctx.fillStyle = '#f3eee4';
   ctx.fillRect(0, 0, W, H);

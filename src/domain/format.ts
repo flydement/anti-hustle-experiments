@@ -60,10 +60,6 @@ export function formatDate(iso?: string): string {
   return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
 }
 
-export function formatFileDate(): string {
-  return formatDate().replaceAll('.', '');
-}
-
 export function formatMinutes(minutes: number): string {
   if (minutes <= 0) return '0 分钟';
   if (minutes < 60) return `${minutes} 分钟`;
