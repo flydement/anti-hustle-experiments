@@ -1,6 +1,7 @@
 import '../styles/main.css';
-import { escapeHtml } from '../domain/format';
-import { applyBackup, createEmptyState, downloadJson, saveState, STORAGE_KEY } from '../state/store';
+import { escapeHtml, localDateKey } from '../domain/format';
+import { formatJournalMarkdown } from '../domain/journal';
+import { applyBackup, createEmptyState, downloadBlob, downloadJson, saveState, STORAGE_KEY } from '../state/store';
 import { parseBackup } from '../state/validation';
 import { boot } from '../ui/boot';
 import { confirmAction, openDialog, wireDialog } from '../ui/modal';
@@ -10,6 +11,7 @@ import type { LabState } from '../types';
 const loaded = boot();
 const state = loaded.state;
 const fileInput = document.getElementById('import-file') as HTMLInputElement;
+const archivePanel = document.getElementById('archive-panel') as HTMLElement;
 let activeWarning = loaded.warning;
 let pending: LabState | null = null;
 
@@ -23,16 +25,7 @@ function updateSummary(): void {
   document.getElementById('storage-notice')!.innerHTML = activeWarning ? `<div class="notice notice-error">${escapeHtml(activeWarning)}</div>` : '';
 }
 
-document.getElementById('export')!.addEventListener('click', () => {
-  downloadJson(state);
-  toast('备份已下载。');
-});
-
-document.getElementById('choose-file')!.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files?.[0];
-  fileInput.value = '';
-  if (!file) return;
+async function handleBackupFile(file: File): Promise<void> {
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error('备份文件超过 5 MB');
     pending = parseBackup(await file.text());
@@ -74,6 +67,47 @@ fileInput.addEventListener('change', async () => {
   } catch (error) {
     toast(error instanceof Error ? `没能导入：${error.message}` : '没能导入：文件读不了。', 'error');
   }
+}
+
+document.getElementById('export')!.addEventListener('click', () => {
+  downloadJson(state);
+  toast('备份已下载。');
+});
+
+document.getElementById('export-md')!.addEventListener('click', () => {
+  if (!Object.keys(state.logs).length) {
+    toast('还没有盖过章的手账可以导出。', 'info');
+    return;
+  }
+  const markdown = formatJournalMarkdown(state);
+  const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+  downloadBlob(blob, `anti-hustle-journal-${localDateKey()}.md`);
+  toast('Markdown 手账已导出。');
+});
+
+document.getElementById('choose-file')!.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = '';
+  if (!file) return;
+  await handleBackupFile(file);
+});
+
+archivePanel.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  archivePanel.classList.add('is-drop-active');
+});
+archivePanel.addEventListener('dragleave', (event) => {
+  if (!archivePanel.contains(event.relatedTarget as Node | null)) {
+    archivePanel.classList.remove('is-drop-active');
+  }
+});
+archivePanel.addEventListener('drop', async (event) => {
+  event.preventDefault();
+  archivePanel.classList.remove('is-drop-active');
+  const file = event.dataTransfer?.files?.[0];
+  if (!file) return;
+  await handleBackupFile(file);
 });
 
 document.getElementById('clear-data')!.addEventListener('click', async () => {

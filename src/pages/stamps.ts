@@ -29,6 +29,10 @@ for (const exp of allExperiments(state)) {
 }
 
 const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
+const latestDayKey = [...byDay.keys()].sort().pop() || null;
+const latestMonth = latestDayKey
+  ? { year: Number(latestDayKey.slice(0, 4)), month: Number(latestDayKey.slice(5, 7)) }
+  : null;
 document.getElementById('stamp-copy')!.textContent = total
   ? `一共 ${total} 枚。亮着的日子就是盖过章的那天，角上的数字是这一天的枚数。左右键换月，按 T 回到本月。`
   : '还没有印章。做完一件小事，对应的日子就会亮起来。';
@@ -81,6 +85,12 @@ function render(): void {
   document.getElementById('month-grid')!.innerHTML = cells;
   const todayBtn = document.getElementById('month-today') as HTMLButtonElement;
   todayBtn.hidden = isCurrentMonth();
+  const latestBtn = document.getElementById('month-latest') as HTMLButtonElement | null;
+  if (latestBtn) {
+    const showLatest = Boolean(latestMonth && monthCount === 0 && (latestMonth.year !== year || latestMonth.month !== month));
+    latestBtn.hidden = !showLatest;
+    if (showLatest && latestMonth) latestBtn.textContent = `跳到 ${latestMonth.year}年${latestMonth.month}月`;
+  }
   history.replaceState(null, '', `${base}stamps.html?year=${year}&month=${month}`);
 }
 
@@ -121,6 +131,12 @@ sheet.addEventListener('pointerup', (event) => {
 });
 sheet.addEventListener('pointercancel', () => { swiping = false; });
 document.getElementById('month-today')!.addEventListener('click', goToday);
+document.getElementById('month-latest')?.addEventListener('click', () => {
+  if (!latestMonth) return;
+  year = latestMonth.year;
+  month = latestMonth.month;
+  render();
+});
 
 window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;

@@ -16,7 +16,9 @@ const featured = document.getElementById('featured-note') as HTMLSelectElement;
 const manifesto = document.getElementById('manifesto') as HTMLSelectElement;
 const customWrap = document.getElementById('custom-manifesto-field') as HTMLElement;
 const custom = document.getElementById('custom-manifesto') as HTMLInputElement;
+const copyButton = document.getElementById('copy-image') as HTMLButtonElement | null;
 let renderTimer = 0;
+let pendingPersist = false;
 
 author.value = state.prefs.author;
 custom.value = state.prefs.customManifesto;
@@ -40,12 +42,8 @@ function render(): void {
   }
 }
 
-function schedule(): void {
-  window.clearTimeout(renderTimer);
-  renderTimer = window.setTimeout(render, 140);
-}
-
 function persist(): void {
+  pendingPersist = false;
   state.prefs.author = author.value;
   state.prefs.selectedNoteExpId = featured.value;
   state.prefs.manifestoIndex = manifesto.value === 'custom' ? 'custom' : Number(manifesto.value);
@@ -54,14 +52,37 @@ function persist(): void {
   if (!result.ok) toast(result.message, 'error');
 }
 
-[author, custom].forEach((input) => input.addEventListener('input', () => { persist(); schedule(); }));
+function schedule(shouldPersist = false): void {
+  if (shouldPersist) pendingPersist = true;
+  window.clearTimeout(renderTimer);
+  renderTimer = window.setTimeout(() => {
+    if (pendingPersist) persist();
+    render();
+  }, 160);
+}
+
+[author, custom].forEach((input) => {
+  input.addEventListener('input', () => schedule(true));
+  input.addEventListener('change', () => { if (pendingPersist) persist(); });
+});
 featured.addEventListener('change', () => { persist(); schedule(); });
 manifesto.addEventListener('change', () => {
   customWrap.hidden = manifesto.value !== 'custom';
-  persist(); schedule();
+  persist();
+  schedule();
 });
-document.getElementById('refresh')!.addEventListener('click', () => { render(); toast('海报预览已刷新。', 'info'); });
+window.addEventListener('beforeunload', () => {
+  if (pendingPersist) persist();
+});
+
+document.getElementById('refresh')!.addEventListener('click', () => {
+  if (pendingPersist) persist();
+  render();
+  toast('海报预览已刷新。', 'info');
+});
+
 document.getElementById('download')!.addEventListener('click', () => {
+  if (pendingPersist) persist();
   render();
   canvas.toBlob((blob) => {
     if (!blob) { toast('海报导出失败，请重试。', 'error'); return; }
@@ -69,6 +90,23 @@ document.getElementById('download')!.addEventListener('click', () => {
     toast('高清海报已导出。');
   }, 'image/png');
 });
+
+if (copyButton && typeof navigator.clipboard?.write === 'function' && typeof ClipboardItem !== 'undefined') {
+  copyButton.hidden = false;
+  copyButton.addEventListener('click', () => {
+    if (pendingPersist) persist();
+    render();
+    canvas.toBlob(async (blob) => {
+      if (!blob) { toast('海报生成失败，请重试。', 'error'); return; }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        toast('海报已复制到剪贴板。');
+      } catch {
+        toast('浏览器阻止了写入剪贴板，请直接下载 PNG。', 'error');
+      }
+    }, 'image/png');
+  });
+}
 
 render();
 if (document.fonts?.ready) document.fonts.ready.then(render);

@@ -48,6 +48,16 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
   return lines;
 }
 
+function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let result = '';
+  for (const char of text) {
+    if (ctx.measureText(`${result}${char}…`).width > maxWidth) break;
+    result += char;
+  }
+  return `${result}…`;
+}
+
 export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options: PosterOptions): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('当前浏览器不支持 Canvas 海报渲染');
@@ -109,8 +119,11 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   const colW = innerW / 3;
   ctx.fillStyle = '#fbf8f2';
   ctx.fillRect(X, metricsY, innerW, 126);
+  const doneSub = stats.customDoneCount
+    ? `含 ${stats.customDoneCount} 件自创 · 虚度 ${formatMinutes(stats.totalMinutes)}`
+    : `虚度 ${formatMinutes(stats.totalMinutes)}`;
   const metricItems = [
-    ['已完成实验', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, `虚度 ${formatMinutes(stats.totalMinutes)}`],
+    ['已完成实验', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, doneSub],
     ['平均快乐指数', stats.totalDone ? `${stats.avgHappiness.toFixed(1)} / 10` : '— / 10', '每一次真实打分'],
     ['高频情绪印章', stats.topMood?.label || '待盖章', stats.topMood ? `出现 ${stats.topMoodCount} 次` : '十种心情待解锁'],
   ];
@@ -170,7 +183,7 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   ctx.fillStyle = accent; ctx.fillRect(X, noteY, 8, noteH);
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 14px ${mono}`; ctx.fillText('FEATURED FIELD NOTE · 精选田野手账', X + 28, noteY + 20);
   if (featured) {
-    ctx.fillStyle = '#1c1915'; ctx.font = `700 22px ${serif}`; ctx.fillText(`${specimenCode(featured.exp)} · ${featured.exp.title}`.slice(0, 30), X + 28, noteY + 52);
+    ctx.fillStyle = '#1c1915'; ctx.font = `700 22px ${serif}`; ctx.fillText(truncateText(ctx, `${specimenCode(featured.exp)} · ${featured.exp.title}`, innerW - 58), X + 28, noteY + 52);
     ctx.fillStyle = '#3a342c'; ctx.font = `400 21px ${serif}`;
     const quote = featured.log.note ? `“${featured.log.note}”` : `“今天认真完成了这件毫无 KPI 的小事，盖下一枚「${moodById.get(featured.log.mood)?.label}」印章。”`;
     wrap(ctx, quote, innerW - 58, 4).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 98 + index * 32));

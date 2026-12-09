@@ -26,6 +26,14 @@ function writePage(): void {
 }
 
 function render(): void {
+  const totalCustom = state.customExperiments.length;
+  const doneCustom = state.customExperiments.filter((exp) => state.logs[exp.id]).length;
+  const intro = document.getElementById('studio-intro');
+  if (intro) {
+    intro.textContent = totalCustom
+      ? `共 ${totalCustom} 件自创实验，已盖章 ${doneCustom} 件。一页八件，写和改在另一页完成。`
+      : '只放你自己写的实验。一页八件，写和改在另一页完成。';
+  }
   const page = paginate(state.customExperiments, pageNumber, STUDIO_PAGE_SIZE);
   pageNumber = page.page;
   pageCount = page.pages;

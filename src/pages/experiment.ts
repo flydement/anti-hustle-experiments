@@ -15,12 +15,18 @@ const root = document.getElementById('experiment-root')!;
 const base = import.meta.env.BASE_URL;
 const id = new URLSearchParams(location.search).get('id');
 const exp = findExperiment(state, id);
+let isNotebookDirty = false;
 
 if (!exp) {
   root.innerHTML = `<div class="empty-state"><h3>没有找到这件实验</h3><p>编号可能失效，或对应的自创实验已经删掉。</p><a class="btn btn-primary" href="${base}experiments.html">返回馆藏</a></div>`;
 } else {
   document.title = `${exp.title} · 无用快乐实验室`;
   render(exp);
+  window.addEventListener('beforeunload', (event) => {
+    if (!isNotebookDirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
   window.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (document.querySelector('dialog[open]')) return;
@@ -78,10 +84,34 @@ function render(active: Experiment): void {
       </form>
     </div>`;
 
+  const form = document.getElementById('notebook-form') as HTMLFormElement;
   const note = document.getElementById('note') as HTMLTextAreaElement;
   const range = document.getElementById('happiness') as HTMLInputElement;
-  note.addEventListener('input', () => { document.getElementById('char-count')!.textContent = String(note.value.length); });
-  range.addEventListener('input', () => { (document.getElementById('happiness-output') as HTMLOutputElement).value = range.value; });
+  const syncDirty = (): void => {
+    const savedLog = state.logs[active.id];
+    const currentMood = (document.querySelector('input[name="mood"]:checked') as HTMLInputElement | null)?.value || MOOD_STAMPS[0].id;
+    if (!savedLog) {
+      isNotebookDirty = note.value.trim().length > 0;
+      return;
+    }
+    isNotebookDirty = note.value.trim() !== savedLog.note || currentMood !== savedLog.mood || Number(range.value) !== savedLog.happiness;
+  };
+  isNotebookDirty = false;
+  note.addEventListener('input', () => {
+    document.getElementById('char-count')!.textContent = String(note.value.length);
+    syncDirty();
+  });
+  note.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  range.addEventListener('input', () => {
+    (document.getElementById('happiness-output') as HTMLOutputElement).value = range.value;
+    syncDirty();
+  });
+  form.addEventListener('change', syncDirty);
 
   const syncStepUi = (indexes: number[]): void => {
     const selected = new Set(indexes);
@@ -122,7 +152,7 @@ function render(active: Experiment): void {
     toast(next ? '已放进想做。' : '已从想做拿开。', 'info');
   });
 
-  document.getElementById('notebook-form')!.addEventListener('submit', (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     const now = new Date().toISOString();
     const existing = state.logs[active.id];
@@ -141,6 +171,7 @@ function render(active: Experiment): void {
       toast(result.message, 'error');
       return;
     }
+    isNotebookDirty = false;
     const mood = MOOD_STAMPS.find((item) => item.id === entry.mood)!;
     const seal = document.getElementById('saved-seal')!;
     seal.style.setProperty('--ink', mood.color);
@@ -202,6 +233,7 @@ async function deleteCustom(active: Experiment): Promise<void> {
     toast(result.message, 'error');
     return;
   }
+  isNotebookDirty = false;
   flashToast(`已删除「${active.title}」。`, 'info');
   location.href = `${base}studio.html`;
 }

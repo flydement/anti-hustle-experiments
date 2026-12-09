@@ -17,16 +17,18 @@
         <div class="page-head"><div><span class="eyebrow">ARCHIVE</span><h1>档案</h1><p>印章、想做、步骤勾选和今日抽签都在这台浏览器里。换设备之前，先导出一份。</p></div></div>
         <div id="storage-notice"></div>
         <div class="data-grid">
-          <section class="panel">
+          <section class="panel" id="archive-panel">
             <div class="panel-head"><h2>这份手账</h2><p id="storage-summary">正在读取…</p></div>
             <div class="storage-meter" aria-hidden="true"><span id="storage-fill" style="width:0%"></span></div>
             <p class="field-hint" id="storage-bytes"></p>
             <div class="backup-actions">
               <button class="btn btn-primary" id="export" type="button">导出 JSON</button>
+              <button class="btn btn-secondary" id="export-md" type="button">导出手账 Markdown</button>
               <button class="btn btn-secondary" id="choose-file" type="button">从备份恢复</button>
               <button class="btn btn-ghost" id="clear-data" type="button">清空本地手账</button>
               <input id="import-file" type="file" accept=".json,application/json" hidden />
             </div>
+            <p class="field-hint" style="margin-top:12px">也可以直接把 JSON 备份文件拖进这张卡片恢复。</p>
           </section>
           <aside class="panel">
             <div class="panel-head"><h2>不会上传</h2></div>

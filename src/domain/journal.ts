@@ -1,6 +1,6 @@
-import { MOOD_STAMPS } from '../data/experiments';
+import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
 import type { Experiment, LabState, LogEntry, MoodId } from '../types';
-import { specimenCode } from './format';
+import { formatDate, specimenCode } from './format';
 import { computeStats } from './stats';
 
 export interface JournalQuery {
@@ -37,4 +37,35 @@ export function writeJournalQuery(query: JournalQuery): void {
   if (query.page > 1) params.set('page', String(query.page));
   const suffix = params.toString();
   history.replaceState(null, '', `${import.meta.env.BASE_URL}journal.html${suffix ? `?${suffix}` : ''}`);
+}
+
+export function formatJournalMarkdown(state: LabState, now = new Date()): string {
+  const stats = computeStats(state);
+  const author = state.prefs.author.trim() || '无用快乐研究员';
+  const lines: string[] = [
+    '# 无用快乐实验室 · 田野手账',
+    '',
+    `> 研究员：${author} · 导出日期：${formatDate(now.toISOString())} · 共 ${stats.totalDone} 枚印章`,
+    '',
+  ];
+  if (!stats.donePairs.length) {
+    lines.push('还没有写下手账。');
+    return `${lines.join('\n')}\n`;
+  }
+  const moodById = new Map(MOOD_STAMPS.map((mood) => [mood.id, mood]));
+  for (const { exp, log } of stats.donePairs) {
+    const mood = moodById.get(log.mood);
+    const category = CATEGORIES[exp.category];
+    lines.push(`## ${specimenCode(exp)} · ${exp.title}`);
+    lines.push('');
+    lines.push(`- 日期：${formatDate(log.completedAt)}`);
+    lines.push(`- 主题：${category.name} · 时长：${exp.duration}`);
+    lines.push(`- 心情：${mood?.label || log.mood} · 快乐指数：${log.happiness}/10`);
+    if (log.note) {
+      lines.push('');
+      lines.push(log.note);
+    }
+    lines.push('');
+  }
+  return `${lines.join('\n').trimEnd()}\n`;
 }

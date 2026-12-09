@@ -70,6 +70,15 @@ function updateStepHint(): void {
 updateStepHint();
 steps.addEventListener('input', updateStepHint);
 
+let isDirty = false;
+form.addEventListener('input', () => { isDirty = true; });
+form.addEventListener('change', () => { isDirty = true; });
+window.addEventListener('beforeunload', (event) => {
+  if (!isDirty) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+
 [title, steps].forEach((input) => input.addEventListener('input', () => clearFieldError(input)));
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -111,6 +120,7 @@ form.addEventListener('submit', (event) => {
     toast(result.message, 'error');
     return;
   }
+  isDirty = false;
   flashToast(editing ? '实验已更新。' : `已收录 ${specimenCode(next)}。`);
   location.href = `${base}experiment.html?id=${encodeURIComponent(next.id)}`;
 });

@@ -138,7 +138,8 @@
 .mood-option input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .mood-option input:focus-visible + span { outline: 2px solid var(--persimmon); outline-offset: 3px; }
 
-.panel { padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-sm); }
+.panel { padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow-sm); transition: border-color 0.16s, background 0.16s; }
+.panel.is-drop-active { border-color: var(--persimmon); background: #fdf6ef; }
 .panel-head { margin-bottom: 14px; }
 .panel-head h2 { margin: 0 0 4px; font-size: 1.3rem; }
 .panel-head p { margin: 0; color: var(--muted); font-size: 13px; }

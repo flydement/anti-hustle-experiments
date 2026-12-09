@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
 import { currentStreak, daysInMonth, shiftMonth, specimenCode } from '../src/domain/format';
 import { filterExperiments, setStepChecks } from '../src/domain/experiments';
+import { formatJournalMarkdown } from '../src/domain/journal';
 import { paginate } from '../src/domain/paging';
 import { computeActivitySummary, computeStats } from '../src/domain/stats';
 import { assignToday, currentToday } from '../src/domain/today';
@@ -166,4 +167,16 @@ test('setStepChecks deduplicates, sorts and removes empty entries', () => {
   assert.deepEqual(state.checks['exp-01'], [0, 2]);
   setStepChecks(state, 'exp-01', []);
   assert.equal('exp-01' in state.checks, false);
+});
+
+test('formatJournalMarkdown renders readable notes and handles empty journals', () => {
+  const state = empty();
+  const emptyMd = formatJournalMarkdown(state, new Date(2026, 11, 8, 12, 0, 0));
+  assert.ok(emptyMd.includes('还没有写下手账'));
+  state.logs['exp-01'] = { completedAt: '2026-12-08T09:00:00', updatedAt: '2026-12-08T09:00:00', mood: 'healed', happiness: 10, note: '剥开橘子时满屋子都是香味。' };
+  const md = formatJournalMarkdown(state, new Date(2026, 11, 8, 12, 0, 0));
+  assert.ok(md.includes('共 1 枚印章'));
+  assert.ok(md.includes('DAY 01'));
+  assert.ok(md.includes('被治愈 · 快乐指数：10/10'));
+  assert.ok(md.includes('剥开橘子时满屋子都是香味。'));
 });
