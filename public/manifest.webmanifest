@@ -1,0 +1,19 @@
+{
+  "name": "无用快乐实验室 · Anti-Hustle Life Lab",
+  "short_name": "无用快乐",
+  "description": "每天只做一件反效率小事，把快乐盖进手账。",
+  "start_url": "/anti-hustle-experiments/",
+  "scope": "/anti-hustle-experiments/",
+  "display": "standalone",
+  "background_color": "#f3eee4",
+  "theme_color": "#1c1915",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#1c1915" />
   <title>洞察 · 无用快乐实验室</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
 </head>
 <body data-page="report">
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -17,6 +18,10 @@
         <div class="page-head"><div><span class="eyebrow">INSIGHTS</span><h1>洞察</h1><p>这里只放数字。文字越积越多，去手账里一页页翻。</p></div><a class="btn btn-primary" href="poster.html">印一张海报</a></div>
         <figure class="page-banner"><img src="assets/slow-landscape.webp" width="1400" height="900" alt="树林、吊床与小路" /></figure>
         <section class="metric-grid" id="metric-grid" aria-label="统计概览"></section>
+        <section class="panel" style="margin-top:18px">
+          <div class="panel-head"><h2 id="year-rhythm-title">今年的十二个月</h2><p>点击任意月份，直接翻开那一月的印章墙。</p></div>
+          <div class="year-rhythm" id="year-rhythm"></div>
+        </section>
         <div class="report-grid">
           <section class="panel"><div class="panel-head"><h2>五种主题</h2><p>策展和自创都算在里面。</p></div><div id="category-chart"></div></section>
           <section class="panel"><div class="panel-head"><h2>心情印章</h2><p>哪一种最常出现。</p></div><div id="mood-chart"></div></section>

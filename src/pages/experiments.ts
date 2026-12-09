@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, DURATION_OPTIONS } from '../data/experiments';
 import { CATALOG_PAGE_SIZE, filterExperiments, readCatalogQuery, toggleSaved, writeCatalogQuery, type CatalogQuery } from '../domain/experiments';
 import { paginate } from '../domain/paging';
 import { saveState } from '../state/store';
@@ -14,6 +14,7 @@ const query = readCatalogQuery();
 const grid = document.getElementById('experiment-grid') as HTMLElement;
 const categoryTabs = document.getElementById('category-tabs') as HTMLElement;
 const statusTabs = document.getElementById('status-tabs') as HTMLElement;
+const durationTabs = document.getElementById('duration-tabs') as HTMLElement;
 const search = document.getElementById('search') as HTMLInputElement;
 const sort = document.getElementById('sort') as HTMLSelectElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
@@ -29,6 +30,11 @@ categoryTabs.innerHTML = [
   ...Object.values(CATEGORIES),
 ].map((category) => `<button type="button" class="category-tab" data-category="${category.id}" aria-pressed="${query.category === category.id}">${category.name}</button>`).join('');
 
+durationTabs.innerHTML = [
+  { id: 'all', label: '不限时长' },
+  ...DURATION_OPTIONS.map((item) => ({ id: item, label: item })),
+].map((item) => `<button type="button" data-duration="${item.id}" aria-pressed="${query.duration === item.id}">${item.label}</button>`).join('');
+
 function syncControls(): void {
   categoryTabs.querySelectorAll<HTMLButtonElement>('[data-category]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.category === query.category));
@@ -38,6 +44,9 @@ function syncControls(): void {
     button.setAttribute('aria-pressed', String(status === query.status));
     if (status === 'saved') button.textContent = state.savedIds.length ? `想做 (${state.savedIds.length})` : '想做';
     if (status === 'custom') button.textContent = state.customExperiments.length ? `自创 (${state.customExperiments.length})` : '自创';
+  });
+  durationTabs.querySelectorAll<HTMLButtonElement>('[data-duration]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.duration === query.duration));
   });
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.view === query.view));
@@ -52,7 +61,7 @@ function render(): void {
   const page = paginate(filtered, query.page, CATALOG_PAGE_SIZE);
   query.page = page.page;
   pageCount = page.pages;
-  const unfiltered = query.category === 'all' && query.status === 'all' && !query.q && query.sort === 'default';
+  const unfiltered = query.category === 'all' && query.status === 'all' && query.duration === 'all' && !query.q && query.sort === 'default';
   const customs = state.customExperiments;
   const shelf = document.getElementById('custom-shelf')!;
   const invite = document.getElementById('custom-invite')!;
@@ -73,7 +82,7 @@ function render(): void {
   document.getElementById('pager-slot')!.innerHTML = pager(page.page, page.pages);
   grid.hidden = page.total === 0;
   empty.hidden = page.total !== 0;
-  const bareCustom = query.status === 'custom' && query.category === 'all' && !query.q;
+  const bareCustom = query.status === 'custom' && query.category === 'all' && query.duration === 'all' && !query.q;
   document.getElementById('empty-title')!.textContent = bareCustom ? '馆藏里还没有你写的实验' : '这里没有对应的实验';
   document.getElementById('empty-copy')!.textContent = bareCustom ? '写一件只属于你的小事，它会留在馆藏里，也能被抽进今天。' : '换个词，或者写一件新的。';
   (document.getElementById('empty-reset') as HTMLButtonElement).hidden = bareCustom;
@@ -82,7 +91,7 @@ function render(): void {
   writeCatalogQuery(query);
 }
 
-document.getElementById('category-tabs')!.addEventListener('click', (event) => {
+categoryTabs.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-category]');
   if (!button) return;
   query.category = button.dataset.category as Required<CatalogQuery>['category'];
@@ -90,10 +99,18 @@ document.getElementById('category-tabs')!.addEventListener('click', (event) => {
   render();
 });
 
-document.getElementById('status-tabs')!.addEventListener('click', (event) => {
+statusTabs.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-status]');
   if (!button) return;
   query.status = button.dataset.status as Required<CatalogQuery>['status'];
+  query.page = 1;
+  render();
+});
+
+durationTabs.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-duration]');
+  if (!button) return;
+  query.duration = button.dataset.duration as Required<CatalogQuery>['duration'];
   query.page = 1;
   render();
 });
@@ -157,6 +174,7 @@ document.getElementById('main')!.addEventListener('click', (event) => {
 function clearFilters(): void {
   query.category = 'all';
   query.status = 'all';
+  query.duration = 'all';
   query.q = '';
   query.sort = 'default';
   query.view = 'grid';

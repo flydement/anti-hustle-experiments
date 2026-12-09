@@ -1,22 +1,26 @@
 import { CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
 import type { LabState, LabStats, MoodId } from '../types';
 import { allExperiments, DURATION_MINUTES } from './experiments';
-import { currentStreak, localDateKey, pad } from './format';
+import { currentStreak, localDateKey, longestStreak, pad } from './format';
 
 export interface ActivitySummary {
   year: number;
   month: number;
   monthCount: number;
   streak: number;
+  longestStreak: number;
   weekCount: number;
+  monthlyCounts: number[];
 }
 
 export function computeActivitySummary(state: LabState, now = new Date()): ActivitySummary {
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
-  const prefix = `${year}-${pad(month)}-`;
+  const yearPrefix = `${year}-`;
+  const monthPrefix = `${year}-${pad(month)}-`;
   const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
   const dayKeys = new Set<string>();
+  const monthlyCounts = Array.from({ length: 12 }, () => 0);
   let monthCount = 0;
   let weekCount = 0;
 
@@ -25,9 +29,11 @@ export function computeActivitySummary(state: LabState, now = new Date()): Activ
     if (!log) continue;
     const timestamp = Date.parse(log.completedAt);
     if (Number.isNaN(timestamp)) continue;
-    const key = localDateKey(new Date(timestamp));
+    const date = new Date(timestamp);
+    const key = localDateKey(date);
     dayKeys.add(key);
-    if (key.startsWith(prefix)) monthCount += 1;
+    if (key.startsWith(yearPrefix)) monthlyCounts[date.getMonth()] += 1;
+    if (key.startsWith(monthPrefix)) monthCount += 1;
     if (timestamp >= weekAgo) weekCount += 1;
   }
 
@@ -36,7 +42,9 @@ export function computeActivitySummary(state: LabState, now = new Date()): Activ
     month,
     monthCount,
     streak: currentStreak(dayKeys, now),
+    longestStreak: longestStreak(dayKeys),
     weekCount,
+    monthlyCounts,
   };
 }
 

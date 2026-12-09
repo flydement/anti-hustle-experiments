@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
-import { currentStreak, daysInMonth, shiftMonth, specimenCode } from '../src/domain/format';
-import { filterExperiments, setStepChecks } from '../src/domain/experiments';
+import { currentStreak, daysInMonth, formatTimer, longestStreak, shiftMonth, specimenCode } from '../src/domain/format';
+import { filterExperiments, readCatalogQuery, setStepChecks } from '../src/domain/experiments';
 import { formatJournalMarkdown } from '../src/domain/journal';
 import { paginate } from '../src/domain/paging';
 import { computeActivitySummary, computeStats } from '../src/domain/stats';
@@ -179,4 +179,24 @@ test('formatJournalMarkdown renders readable notes and handles empty journals', 
   assert.ok(md.includes('DAY 01'));
   assert.ok(md.includes('被治愈 · 快乐指数：10/10'));
   assert.ok(md.includes('剥开橘子时满屋子都是香味。'));
+});
+
+test('longestStreak and formatTimer handle boundaries accurately', () => {
+  assert.equal(longestStreak([]), 0);
+  assert.equal(longestStreak(['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-07']), 3);
+  assert.equal(longestStreak(['2026-12-31', '2027-01-01']), 2);
+  assert.equal(formatTimer(0), '00:00');
+  assert.equal(formatTimer(305), '05:05');
+  assert.equal(formatTimer(-10), '00:00');
+});
+
+test('catalog filters by duration and sorts by uselessness', () => {
+  const state = empty();
+  const fiveMin = filterExperiments(state, { duration: '5 分钟', category: 'all', status: 'all', q: '', sort: 'useless', view: 'grid' });
+  assert.ok(fiveMin.length > 0);
+  assert.ok(fiveMin.every((exp) => exp.duration === '5 分钟'));
+  assert.ok(fiveMin[0].uselessness >= fiveMin[fiveMin.length - 1].uselessness);
+  const parsed = readCatalogQuery('?duration=15%20%E5%88%86%E9%92%9F&sort=useless');
+  assert.equal(parsed.duration, '15 分钟');
+  assert.equal(parsed.sort, 'useless');
 });

@@ -2,6 +2,7 @@ import '../styles/main.css';
 import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
 import { findExperiment, isSaved, neighbors, removeCustomExperiment, setStepChecks, toggleSaved } from '../domain/experiments';
 import { escapeHtml, formatDate, specimenCode, stars } from '../domain/format';
+import { mountGentleTimer, type TimerHandle } from '../features/timer';
 import { saveState } from '../state/store';
 import { moodOptions } from '../ui/components';
 import { boot } from '../ui/boot';
@@ -16,6 +17,7 @@ const base = import.meta.env.BASE_URL;
 const id = new URLSearchParams(location.search).get('id');
 const exp = findExperiment(state, id);
 let isNotebookDirty = false;
+let activeTimer: TimerHandle | null = null;
 
 if (!exp) {
   root.innerHTML = `<div class="empty-state"><h3>没有找到这件实验</h3><p>编号可能失效，或对应的自创实验已经删掉。</p><a class="btn btn-primary" href="${base}experiments.html">返回馆藏</a></div>`;
@@ -44,6 +46,8 @@ if (!exp) {
 }
 
 function render(active: Experiment): void {
+  activeTimer?.destroy();
+  activeTimer = null;
   const category = CATEGORIES[active.category];
   const log = state.logs[active.id];
   const activeMood = log ? MOOD_STAMPS.find((mood) => mood.id === log.mood) : null;
@@ -61,6 +65,7 @@ function render(active: Experiment): void {
         <ol class="steps" id="steps">${active.steps.map((step, index) => `<li class="${checked.has(index) ? 'is-checked' : ''}"><label><input type="checkbox" data-step="${index}" ${checked.has(index) ? 'checked' : ''} /><span>${escapeHtml(step)}</span></label></li>`).join('')}</ol>
         <div class="step-bar" aria-hidden="true"><span id="step-bar-fill" style="width:${stepPercent}%"></span></div>
         <p class="step-progress" id="step-progress">已点过 ${checked.size} / ${active.steps.length} 步。不用做完也可以盖章。</p>
+        <div id="timer-slot"></div>
         <aside class="callout"><span>为什么要做</span><p>${escapeHtml(active.why)}</p></aside>
         <aside class="callout"><span>写手账时可以想</span><p>${escapeHtml(active.prompt)}</p></aside>
         <div class="row-actions">
@@ -84,6 +89,12 @@ function render(active: Experiment): void {
       </form>
     </div>`;
 
+  const timerSlot = document.getElementById('timer-slot');
+  if (timerSlot) {
+    activeTimer = mountGentleTimer(timerSlot, active.duration, () => {
+      toast('时间到了，慢慢收回来，准备好了就盖枚章。', 'info');
+    });
+  }
   const form = document.getElementById('notebook-form') as HTMLFormElement;
   const note = document.getElementById('note') as HTMLTextAreaElement;
   const range = document.getElementById('happiness') as HTMLInputElement;

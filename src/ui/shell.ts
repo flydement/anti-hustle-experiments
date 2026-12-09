@@ -1,3 +1,6 @@
+import { openDialog, wireDialog } from './modal';
+import { resolveTheme, toggleTheme, type ThemeMode } from './theme';
+
 const BASE = import.meta.env.BASE_URL;
 
 const rooms = [
@@ -19,8 +22,36 @@ function navLink(item: { href: string; label: string; page: string; hint?: strin
   return `<a href="${item.href}"${current}><span>${item.label}</span>${item.hint ? `<small>${item.hint}</small>` : ''}</a>`;
 }
 
+function themeLabel(mode: ThemeMode): string {
+  return mode === 'dark' ? '切回暖纸' : '夜间暖灯';
+}
+
+export function openShortcutsDialog(): void {
+  if (document.getElementById('shortcuts-dialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'shortcuts-dialog';
+  dialog.innerHTML = `
+    <div class="dialog-head"><h2>键盘快捷键</h2><button class="icon-btn" type="button" data-close aria-label="关闭">✕</button></div>
+    <div class="dialog-body">
+      <dl class="shortcut-list">
+        <div><dt><kbd>/</kbd></dt><dd>聚焦馆藏或手账搜索框</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>清空搜索词、收起菜单或关闭弹窗</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>馆藏/手账/工坊翻页；印章日历换月；实验页切相邻一件</dd></div>
+        <div><dt><kbd>T</kbd></dt><dd>印章日历一键回到本月</dd></div>
+        <div><dt><kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>实验页快速提交并盖章</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>打开或查看本快捷键清单</dd></div>
+      </dl>
+    </div>`;
+  document.body.appendChild(dialog);
+  wireDialog(dialog);
+  dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  openDialog(dialog);
+}
+
 export function renderShell(): void {
   const page = document.body.dataset.page || 'home';
+  const currentTheme = resolveTheme();
   const header = document.querySelector('[data-site-header]');
   if (header) {
     header.innerHTML = `
@@ -29,14 +60,20 @@ export function renderShell(): void {
           <span class="brand-mark" aria-hidden="true">闲</span>
           <span><strong>无用快乐</strong><small>ANTI-HUSTLE</small></span>
         </a>
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="side-panel">菜单</button>
+        <div class="topbar-actions">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="${currentTheme === 'dark'}" aria-label="切换日间暖纸与夜间暖灯">${currentTheme === 'dark' ? '☀' : '☾'}</button>
+          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="side-panel">菜单</button>
+        </div>
       </div>
       <div class="side-panel" id="side-panel">
         <p class="side-label">房间</p>
         <nav class="side-nav" aria-label="主导航">${rooms.map((item) => navLink(item, page)).join('')}</nav>
         <p class="side-label">工作室</p>
         <nav class="side-nav" aria-label="工作室">${studio.map((item) => navLink(item, page)).join('')}</nav>
-        <a class="btn btn-primary side-cta" href="${BASE}new.html">写一个实验</a>
+        <div class="side-foot">
+          <button class="side-theme-btn" type="button" data-theme-toggle aria-pressed="${currentTheme === 'dark'}">${themeLabel(currentTheme)}</button>
+          <a class="btn btn-primary side-cta" href="${BASE}new.html">写一个实验</a>
+        </div>
       </div>`;
     const toggle = header.querySelector<HTMLButtonElement>('.menu-toggle');
     toggle?.addEventListener('click', () => {
@@ -48,6 +85,20 @@ export function renderShell(): void {
       anchor.addEventListener('click', () => {
         header.classList.remove('is-open');
         toggle?.setAttribute('aria-expanded', 'false');
+      });
+    });
+    const syncThemeButtons = (mode: ThemeMode): void => {
+      header.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(mode === 'dark'));
+        if (btn.classList.contains('side-theme-btn')) btn.textContent = themeLabel(mode);
+        else btn.textContent = mode === 'dark' ? '☀' : '☾';
+      });
+    };
+    header.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = toggleTheme();
+        syncThemeButtons(next);
+        toast(next === 'dark' ? '已点亮夜间暖灯。' : '已切回日间暖纸。', 'info');
       });
     });
     const closeMenu = (): void => {
@@ -65,8 +116,19 @@ export function renderShell(): void {
 
   const footer = document.querySelector('[data-site-footer]');
   if (footer) {
-    footer.innerHTML = `<div class="footer-bar"><p>不生产什么，也很好。</p><p>记录只留在这台浏览器里。</p></div>`;
+    footer.innerHTML = `<div class="footer-bar"><p>不生产什么，也很好。</p><p>记录只留在这台浏览器里 · <button class="footer-link" type="button" id="open-shortcuts">快捷键 ?</button></p></div>`;
+    footer.querySelector('#open-shortcuts')?.addEventListener('click', openShortcutsDialog);
   }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key !== '?') return;
+    if (document.querySelector('dialog[open]')) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    openShortcutsDialog();
+  });
 
   const dock = document.querySelector('[data-mobile-dock]');
   if (dock) {

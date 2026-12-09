@@ -45,6 +45,13 @@
 .callout span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; letter-spacing: 0.12em; }
 .callout p { margin: 0; }
 .step-progress { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.gentle-timer { display: grid; gap: 10px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-sm); }
+.gentle-timer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gentle-timer-head span { color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
+.gentle-timer-head strong { font: 700 1.55rem/1 var(--serif); font-variant-numeric: tabular-nums; }
+.gentle-timer-track { height: 5px; overflow: hidden; border-radius: 99px; background: var(--paper-2); }
+.gentle-timer-track span { display: block; height: 100%; border-radius: 99px; background: var(--accent, var(--persimmon)); transition: width 0.25s linear; }
+.gentle-timer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .experiment-guide .row-actions { margin-top: 16px; }
 .neighbors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
 .neighbors > a, .neighbors > span {
@@ -88,3 +95,12 @@
 .poster-preview canvas { width: min(100%, 460px); height: auto; border-radius: 18px; box-shadow: var(--shadow-md); }
 .report-grid, .data-grid { grid-template-columns: 1.15fr 0.85fr; margin-top: 18px; align-items: stretch; }
 .back-link { display: inline-block; margin-bottom: 16px; }
+
+:root[data-theme='dark'] .steps label { background: #26221e; }
+:root[data-theme='dark'] .steps label:hover { background: #2e2924; }
+:root[data-theme='dark'] .steps li.is-checked label { background: rgba(38, 34, 30, 0.55); }
+:root[data-theme='dark'] .neighbors > a:hover, :root[data-theme='dark'] .theme-line a:hover { background: #2a2622; }
+:root[data-theme='dark'] .neighbors > span { background: rgba(31, 28, 25, 0.5); }
+:root[data-theme='dark'] .today-art figcaption { background: rgba(23, 21, 19, 0.88); color: var(--ink); }
+:root[data-theme='dark'] .saved-seal { color: #1c1915; }
+:root[data-theme='dark'] .saved-seal span { color: #524b42; }

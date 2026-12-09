@@ -8,6 +8,7 @@
   .site-header { position: sticky; z-index: 30; height: auto; padding: 12px 16px; }
   .side-panel { display: none; padding-top: 10px; }
   .site-header.is-open .side-panel { display: flex; max-height: calc(100dvh - 132px); overflow: auto; }
+  .theme-toggle { display: inline-grid; }
   .menu-toggle { display: inline-flex; align-items: center; }
   .page-wrap, .footer-bar { width: min(1040px, calc(100% - 32px)); }
   .page-wrap { margin-top: 20px; }
@@ -37,11 +38,13 @@
   .mobile-dock a { display: grid; justify-items: center; gap: 3px; color: var(--muted); font-size: 11px; transition: color 0.16s; }
   .mobile-dock a svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .mobile-dock a[aria-current='page'] { color: var(--persimmon-deep); font-weight: 700; }
+  :root[data-theme='dark'] .mobile-dock { background: rgba(23, 21, 19, 0.94); }
   .toast-region { top: 68px; right: 12px; }
   body { padding-bottom: 74px; }
 }
 
 @media (max-width: 640px) {
+  .year-rhythm { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .category-tabs, .status-tabs, .mood-tabs { gap: 6px; }
   .category-tab, .status-tabs button, .mood-tabs button { min-height: 32px; padding: 3px 10px; font-size: 13px; }
   .experiment-grid.is-list .card-body {

@@ -1,5 +1,5 @@
-import { CATEGORIES, CURATED_EXPERIMENTS } from '../data/experiments';
-import type { CategoryId, Experiment, LabState } from '../types';
+import { CATEGORIES, CURATED_EXPERIMENTS, DURATION_OPTIONS } from '../data/experiments';
+import type { CategoryId, Duration, Experiment, LabState } from '../types';
 import { specimenCode } from './format';
 
 export const DURATION_MINUTES: Record<Experiment['duration'], number> = {
@@ -14,12 +14,13 @@ export const JOURNAL_PAGE_SIZE = 6;
 export const STUDIO_PAGE_SIZE = 8;
 
 export type StatusFilter = 'all' | 'todo' | 'done' | 'saved' | 'custom';
-export type SortMode = 'default' | 'todo' | 'happy';
+export type SortMode = 'default' | 'todo' | 'happy' | 'useless';
 export type ViewMode = 'grid' | 'list';
 
 export interface CatalogQuery {
   category?: CategoryId | 'all';
   status?: StatusFilter;
+  duration?: Duration | 'all';
   q?: string;
   sort?: SortMode;
   view?: ViewMode;
@@ -82,6 +83,7 @@ export function filterExperiments(state: LabState, query: CatalogQuery): Experim
   const saved = new Set(state.savedIds ?? []);
   const result = allExperiments(state).filter((exp) => {
     if (query.category && query.category !== 'all' && exp.category !== query.category) return false;
+    if (query.duration && query.duration !== 'all' && exp.duration !== query.duration) return false;
     const done = Boolean(state.logs[exp.id]);
     if (query.status === 'done' && !done) return false;
     if (query.status === 'todo' && done) return false;
@@ -100,6 +102,8 @@ export function filterExperiments(state: LabState, query: CatalogQuery): Experim
     result.sort((a, b) => Number(Boolean(state.logs[a.id])) - Number(Boolean(state.logs[b.id])));
   } else if (query.sort === 'happy') {
     result.sort((a, b) => (state.logs[b.id]?.happiness || 0) - (state.logs[a.id]?.happiness || 0));
+  } else if (query.sort === 'useless') {
+    result.sort((a, b) => b.uselessness - a.uselessness);
   }
   return result;
 }
@@ -108,14 +112,16 @@ export function readCatalogQuery(search = window.location.search): Required<Cata
   const params = new URLSearchParams(search);
   const category = params.get('category');
   const status = params.get('status');
+  const duration = params.get('duration');
   const sort = params.get('sort');
   const view = params.get('view');
   const page = Number(params.get('page'));
   return {
     category: category && (category === 'all' || Object.hasOwn(CATEGORIES, category)) ? category as CategoryId | 'all' : 'all',
     status: status === 'todo' || status === 'done' || status === 'saved' || status === 'custom' ? status : 'all',
+    duration: duration && DURATION_OPTIONS.includes(duration as Duration) ? duration as Duration : 'all',
     q: params.get('q') || '',
-    sort: sort === 'todo' || sort === 'happy' ? sort : 'default',
+    sort: sort === 'todo' || sort === 'happy' || sort === 'useless' ? sort : 'default',
     view: view === 'list' ? 'list' : 'grid',
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -125,6 +131,7 @@ export function writeCatalogQuery(query: Required<CatalogQuery>): void {
   const params = new URLSearchParams();
   if (query.category !== 'all') params.set('category', query.category);
   if (query.status !== 'all') params.set('status', query.status);
+  if (query.duration !== 'all') params.set('duration', query.duration);
   if (query.q.trim()) params.set('q', query.q.trim());
   if (query.sort !== 'default') params.set('sort', query.sort);
   if (query.view !== 'grid') params.set('view', query.view);

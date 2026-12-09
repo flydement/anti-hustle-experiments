@@ -1,5 +1,5 @@
 import '../styles/main.css';
-import { CATEGORIES, CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
+import { CATEGORIES, CURATED_EXPERIMENTS, MONTHS, MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
 import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
 import { computeActivitySummary, computeStats } from '../domain/stats';
@@ -9,15 +9,30 @@ const loaded = boot();
 const state = loaded.state;
 const stats = computeStats(state);
 const now = new Date();
-const { year, month, monthCount, streak, weekCount } = computeActivitySummary(state, now);
+const { year, month, monthCount, streak, longestStreak, weekCount, monthlyCounts } = computeActivitySummary(state, now);
 const base = import.meta.env.BASE_URL;
+
+const streakSub = longestStreak > streak
+  ? `最长 ${longestStreak} 天 · 累计 ${formatMinutes(stats.totalMinutes)}`
+  : weekCount
+    ? `近七天 ${weekCount} 件 · 累计 ${formatMinutes(stats.totalMinutes)}`
+    : `累计 ${formatMinutes(stats.totalMinutes)}`;
 
 document.getElementById('metric-grid')!.innerHTML = [
   ['策展进度', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
   ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
   ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${year}&month=${month}">打开本月日历 →</a>`],
-  ['连续天数', streak ? `${streak} 天` : '—', weekCount ? `近七天 ${weekCount} 件 · 累计 ${formatMinutes(stats.totalMinutes)}` : `累计 ${formatMinutes(stats.totalMinutes)}`],
+  ['连续天数', streak ? `${streak} 天` : '—', streakSub],
 ].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
+
+const maxMonth = Math.max(1, ...monthlyCounts);
+document.getElementById('year-rhythm-title')!.textContent = `${year} 年的十二个月`;
+document.getElementById('year-rhythm')!.innerHTML = MONTHS.map((item, index) => {
+  const count = monthlyCounts[index];
+  const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / maxMonth) * 4));
+  const isCurrent = item.id === month;
+  return `<a class="rhythm-cell level-${level}${isCurrent ? ' is-current' : ''}" href="${base}stamps.html?year=${year}&month=${item.id}" aria-label="${year}年${item.id}月，${count} 枚印章"><span>${item.name}</span><strong>${count}</strong></a>`;
+}).join('');
 
 document.getElementById('category-chart')!.innerHTML = Object.values(CATEGORIES).map((category) => {
   const items = allExperiments(state).filter((exp) => exp.category === category.id);

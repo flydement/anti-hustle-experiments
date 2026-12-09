@@ -27,6 +27,34 @@ export function currentStreak(dayKeys: Iterable<string>, today = new Date()): nu
   return streak;
 }
 
+/** Longest run of consecutive local days with at least one stamp. */
+export function longestStreak(dayKeys: Iterable<string>): number {
+  const valid = [...new Set(dayKeys)].filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+  if (!valid.length) return 0;
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < valid.length; i += 1) {
+    const [py, pm, pd] = valid[i - 1].split('-').map(Number);
+    const [cy, cm, cd] = valid[i].split('-').map(Number);
+    const prev = Date.UTC(py, pm - 1, pd);
+    const curr = Date.UTC(cy, cm - 1, cd);
+    if (curr - prev === 86_400_000) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+  return best;
+}
+
+export function formatTimer(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${pad(mins)}:${pad(secs)}`;
+}
+
 export function stars(count: number): string {
   const value = Math.max(1, Math.min(5, Math.round(count)));
   return '★'.repeat(value) + '☆'.repeat(5 - value);

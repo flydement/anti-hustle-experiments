@@ -2,7 +2,7 @@ import '../styles/main.css';
 import { MANIFESTOS } from '../data/experiments';
 import { escapeHtml, formatDate, localDateKey, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
-import { renderPoster } from '../features/poster';
+import { renderPoster, type PosterTheme } from '../features/poster';
 import { downloadBlob, saveState } from '../state/store';
 import { boot } from '../ui/boot';
 import { toast } from '../ui/shell';
@@ -13,6 +13,7 @@ const stats = computeStats(state);
 const canvas = document.getElementById('poster-canvas') as HTMLCanvasElement;
 const author = document.getElementById('author') as HTMLInputElement;
 const featured = document.getElementById('featured-note') as HTMLSelectElement;
+const posterTheme = document.getElementById('poster-theme') as HTMLSelectElement;
 const manifesto = document.getElementById('manifesto') as HTMLSelectElement;
 const customWrap = document.getElementById('custom-manifesto-field') as HTMLElement;
 const custom = document.getElementById('custom-manifesto') as HTMLInputElement;
@@ -35,6 +36,7 @@ function render(): void {
       featuredNoteId: featured.value,
       manifestoIndex: manifesto.value === 'custom' ? 'custom' : Number(manifesto.value),
       customManifesto: custom.value,
+      theme: (posterTheme?.value as PosterTheme) || 'paper',
     });
   } catch (error) {
     console.error(error);
@@ -66,6 +68,7 @@ function schedule(shouldPersist = false): void {
   input.addEventListener('change', () => { if (pendingPersist) persist(); });
 });
 featured.addEventListener('change', () => { persist(); schedule(); });
+posterTheme?.addEventListener('change', () => schedule());
 manifesto.addEventListener('change', () => {
   customWrap.hidden = manifesto.value !== 'custom';
   persist();
