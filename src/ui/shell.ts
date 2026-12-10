@@ -37,6 +37,7 @@ export function openShortcutsDialog(): void {
         <div><dt><kbd>/</kbd></dt><dd>聚焦馆藏或手账搜索框</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>清空搜索词、收起菜单或关闭弹窗</dd></div>
         <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>馆藏/手账/工坊翻页；印章日历换月；实验页切相邻一件</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>今日页快速换一件实验</dd></div>
         <div><dt><kbd>T</kbd></dt><dd>印章日历一键回到本月</dd></div>
         <div><dt><kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>实验页快速提交并盖章</dd></div>
         <div><dt><kbd>?</kbd></dt><dd>打开或查看本快捷键清单</dd></div>

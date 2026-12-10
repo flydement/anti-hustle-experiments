@@ -4,7 +4,7 @@ import { allExperiments } from '../domain/experiments';
 import { daysInMonth, escapeHtml, localDateKey, pad, shiftMonth } from '../domain/format';
 import { boot } from '../ui/boot';
 import { openDialog, wireDialog } from '../ui/modal';
-import type { Experiment, LogEntry } from '../types';
+import type { Experiment, LogEntry, MoodId } from '../types';
 
 const loaded = boot();
 const state = loaded.state;
@@ -62,6 +62,7 @@ function render(): void {
   const days = daysInMonth(year, month);
   const offset = mondayOffset(year, month);
   let monthCount = 0;
+  const monthMoodCounts = new Map<MoodId, number>();
   const cells = [
     ...Array.from({ length: offset }, () => '<span class="day-pad" aria-hidden="true"></span>'),
     ...Array.from({ length: days }, (_, dayIndex) => {
@@ -69,6 +70,7 @@ function render(): void {
       const key = `${year}-${pad(month)}-${pad(day)}`;
       const hits = byDay.get(key) || [];
       monthCount += hits.length;
+      hits.forEach(({ log }) => monthMoodCounts.set(log.mood, (monthMoodCounts.get(log.mood) || 0) + 1));
       const todayClass = key === todayKey ? ' is-today' : '';
       if (!hits.length) return `<span class="day-cell${todayClass}"><small>${day}</small></span>`;
       const latest = hits.slice().sort((a, b) => Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt))[0];
@@ -83,6 +85,20 @@ function render(): void {
     ? `${monthCount} 枚 · ${days} 天`
     : `这个月还空着 · ${days} 天`;
   document.getElementById('month-grid')!.innerHTML = cells;
+  const moodStrip = document.getElementById('month-moods');
+  if (moodStrip) {
+    if (monthMoodCounts.size) {
+      const sortedMoods = [...monthMoodCounts.entries()].sort((a, b) => b[1] - a[1]);
+      moodStrip.hidden = false;
+      moodStrip.innerHTML = `<span>本月心情</span>${sortedMoods.map(([moodId, cnt]) => {
+        const mood = moodById.get(moodId);
+        return mood ? `<a class="mini-stamp" style="--ink:${mood.color};--bg:${mood.bg}" href="${base}journal.html?mood=${mood.id}">${mood.mark} ${mood.label} ×${cnt}</a>` : '';
+      }).join('')}`;
+    } else {
+      moodStrip.hidden = true;
+      moodStrip.innerHTML = '';
+    }
+  }
   const todayBtn = document.getElementById('month-today') as HTMLButtonElement;
   todayBtn.hidden = isCurrentMonth();
   const latestBtn = document.getElementById('month-latest') as HTMLButtonElement | null;
@@ -143,10 +159,10 @@ window.addEventListener('keydown', (event) => {
   const target = event.target as HTMLElement | null;
   if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
   if (document.querySelector('dialog[open]')) return;
-  if (event.key === 'ArrowLeft') {
+  if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
     event.preventDefault();
     move(-1);
-  } else if (event.key === 'ArrowRight') {
+  } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
     event.preventDefault();
     move(1);
   } else if (event.key === 'Home' || event.key.toLowerCase() === 't') {

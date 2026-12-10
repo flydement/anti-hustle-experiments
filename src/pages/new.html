@@ -16,18 +16,21 @@
     <div class="workspace">
       <main id="main" class="page-wrap" tabindex="-1">
         <a class="text-link back-link" href="studio.html">返回工坊</a>
-        <div class="page-head"><div><span class="eyebrow">COMPOSE</span><h1 id="compose-title">写一个实验</h1><p id="compose-copy">具体、能做、不必有用。真心觉得可爱就够了。</p></div></div>
+        <div class="page-head">
+          <div><span class="eyebrow">COMPOSE</span><h1 id="compose-title">写一个实验</h1><p id="compose-copy">具体、能做、不必有用。真心觉得可爱就够了。</p></div>
+          <div class="page-head-actions"><button class="btn btn-secondary btn-sm" id="fill-inspiration" type="button">给点灵感</button></div>
+        </div>
         <form class="panel" id="custom-form" novalidate>
           <div class="form-grid">
-            <div class="field"><label for="title">标题</label><input class="input" id="title" name="title" maxlength="42" required placeholder="例如：只踩浅色地砖走完回家的最后五十米" /></div>
+            <div class="field"><label for="title">标题</label><input class="input" id="title" name="title" maxlength="42" required placeholder="例如：只踩浅色地砖走完回家的最后五十米" /><div class="field-hint"><span id="title-count">0</span> / 42</div></div>
             <div class="form-row">
               <div class="field"><label for="category">主题</label><select class="select" id="category" name="category"></select></div>
               <div class="field"><label for="duration">大概要多久</label><select class="select" id="duration" name="duration"><option>5 分钟</option><option>15 分钟</option><option>半小时</option><option>随时</option></select></div>
             </div>
             <fieldset class="fieldset"><legend>无用指数</legend><div class="star-picker" id="star-picker" role="radiogroup" aria-label="无用指数"></div></fieldset>
             <div class="field"><label for="steps">步骤，一行一步（最多 6 步）</label><textarea class="textarea" id="steps" name="steps" rows="5" required placeholder="挑一条人少的路&#10;只踩浅色地砖&#10;到家门口给自己鼓一下掌"></textarea><div class="field-hint" id="steps-hint">已写 0 / 6 步</div></div>
-            <div class="field"><label for="why">为什么它可爱</label><textarea class="textarea" id="why" rows="3" maxlength="220" placeholder="选填"></textarea></div>
-            <div class="field"><label for="prompt">写手账时想问自己的一句</label><input class="input" id="prompt" maxlength="80" placeholder="选填" /></div>
+            <div class="field"><label for="why">为什么它可爱</label><textarea class="textarea" id="why" rows="3" maxlength="220" placeholder="选填"></textarea><div class="field-hint"><span id="why-count">0</span> / 220</div></div>
+            <div class="field"><label for="prompt">写手账时想问自己的一句</label><input class="input" id="prompt" maxlength="80" placeholder="选填" /><div class="field-hint"><span id="prompt-count">0</span> / 80</div></div>
           </div>
           <div class="form-actions"><a class="btn btn-ghost" href="studio.html">取消</a><button class="btn btn-primary" id="submit-custom" type="submit">收进工坊</button></div>
         </form>

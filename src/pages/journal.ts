@@ -2,8 +2,9 @@ import '../styles/main.css';
 import { MOOD_STAMPS } from '../data/experiments';
 import { JOURNAL_PAGE_SIZE } from '../domain/experiments';
 import { escapeHtml, formatDate, specimenCode } from '../domain/format';
-import { filterNotes, readJournalQuery, writeJournalQuery } from '../domain/journal';
+import { filterNotes, readJournalQuery, writeJournalQuery, type JournalSort } from '../domain/journal';
 import { paginate } from '../domain/paging';
+import { computeStats } from '../domain/stats';
 import { pager } from '../ui/components';
 import { boot } from '../ui/boot';
 import { bindBrowseKeys } from '../ui/keys';
@@ -12,28 +13,38 @@ import { scrollContent } from '../ui/shell';
 const loaded = boot();
 const state = loaded.state;
 const base = import.meta.env.BASE_URL;
+const stats = computeStats(state);
 const query = readJournalQuery();
 const search = document.getElementById('search') as HTMLInputElement;
+const sort = document.getElementById('journal-sort') as HTMLSelectElement;
+const onlyNoted = document.getElementById('only-noted') as HTMLButtonElement;
+const randomBtn = document.getElementById('random-note') as HTMLButtonElement;
 const moodTabs = document.getElementById('mood-tabs') as HTMLElement;
 const list = document.getElementById('note-list') as HTMLElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
 let searchTimer = 0;
 let pageCount = 1;
 search.value = query.q;
+sort.value = query.sort;
+randomBtn.hidden = stats.donePairs.length < 2;
 
-moodTabs.innerHTML = [{ id: 'all', label: '全部心情' }, ...MOOD_STAMPS].map((mood) =>
-  `<button type="button" data-mood="${mood.id}" aria-pressed="${query.mood === mood.id}">${mood.label}</button>`
-).join('');
+moodTabs.innerHTML = [{ id: 'all', label: '全部心情' }, ...MOOD_STAMPS].map((mood) => {
+  const count = mood.id === 'all' ? stats.totalDone : stats.moodCounts[mood.id as keyof typeof stats.moodCounts] || 0;
+  const text = mood.id !== 'all' && count > 0 ? `${mood.label} (${count})` : mood.label;
+  return `<button type="button" data-mood="${mood.id}" aria-pressed="${query.mood === mood.id}">${text}</button>`;
+}).join('');
 
 function render(): void {
   moodTabs.querySelectorAll<HTMLButtonElement>('[data-mood]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.mood === query.mood));
   });
+  sort.value = query.sort;
+  onlyNoted.setAttribute('aria-pressed', String(query.onlyWithNote));
   const notes = filterNotes(state, query);
   const page = paginate(notes, query.page, JOURNAL_PAGE_SIZE);
   query.page = page.page;
   pageCount = page.pages;
-  const filtered = query.mood !== 'all' || Boolean(query.q);
+  const filtered = query.mood !== 'all' || Boolean(query.q) || query.onlyWithNote || query.sort !== 'recent';
   document.getElementById('results-count')!.textContent = page.total ? `第 ${page.start}–${page.end} 条，共 ${page.total} 条` : '没有匹配的手账';
   const reset = document.getElementById('reset-filters') as HTMLButtonElement;
   reset.hidden = !filtered;
@@ -49,12 +60,31 @@ function render(): void {
   writeJournalQuery(query);
 }
 
-document.getElementById('mood-tabs')!.addEventListener('click', (event) => {
+moodTabs.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-mood]');
   if (!button?.dataset.mood) return;
   query.mood = button.dataset.mood as typeof query.mood;
   query.page = 1;
   render();
+});
+
+sort.addEventListener('change', () => {
+  query.sort = sort.value as JournalSort;
+  query.page = 1;
+  render();
+});
+
+onlyNoted.addEventListener('click', () => {
+  query.onlyWithNote = !query.onlyWithNote;
+  query.page = 1;
+  render();
+});
+
+randomBtn.addEventListener('click', () => {
+  const pool = stats.donePairs;
+  if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  location.href = `${base}experiment.html?id=${encodeURIComponent(pick.exp.id)}`;
 });
 
 search.addEventListener('input', () => {
@@ -83,6 +113,8 @@ document.getElementById('pager-slot')!.addEventListener('click', (event) => {
 document.getElementById('reset-filters')!.addEventListener('click', () => {
   query.mood = 'all';
   query.q = '';
+  query.sort = 'recent';
+  query.onlyWithNote = false;
   query.page = 1;
   search.value = '';
   render();

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
 import { currentStreak, daysInMonth, formatTimer, longestStreak, shiftMonth, specimenCode } from '../src/domain/format';
-import { filterExperiments, readCatalogQuery, setStepChecks } from '../src/domain/experiments';
-import { formatJournalMarkdown } from '../src/domain/journal';
+import { drawExperiment, filterExperiments, readCatalogQuery, setStepChecks } from '../src/domain/experiments';
+import { filterNotes, formatJournalMarkdown, readJournalQuery } from '../src/domain/journal';
 import { paginate } from '../src/domain/paging';
 import { computeActivitySummary, computeStats } from '../src/domain/stats';
 import { assignToday, currentToday } from '../src/domain/today';
@@ -199,4 +199,37 @@ test('catalog filters by duration and sorts by uselessness', () => {
   const parsed = readCatalogQuery('?duration=15%20%E5%88%86%E9%92%9F&sort=useless');
   assert.equal(parsed.duration, '15 分钟');
   assert.equal(parsed.sort, 'useless');
+});
+
+test('drawExperiment and assignToday honor duration filter with fallback', () => {
+  const state = empty();
+  const drawn = drawExperiment(state, { duration: '5 分钟', random: () => 0 });
+  assert.equal(drawn?.exp.duration, '5 分钟');
+  const now = new Date(2026, 11, 9, 10, 0, 0);
+  const picked = assignToday(state, { now, duration: '15 分钟', random: () => 0 });
+  assert.equal(picked?.exp.duration, '15 分钟');
+  for (const exp of CURATED_EXPERIMENTS) {
+    if (exp.duration === '半小时') {
+      state.logs[exp.id] = { completedAt: '2026-12-08T10:00:00Z', updatedAt: '2026-12-08T10:00:00Z', mood: 'calm', happiness: 8, note: '' };
+    }
+  }
+  const fallback = drawExperiment(state, { duration: '半小时', random: () => 0 });
+  assert.ok(fallback && fallback.exp.duration === '半小时' && fallback.replay);
+});
+
+test('journal filtering supports sorting and onlyWithNote query params', () => {
+  const state = empty();
+  state.logs['exp-01'] = { completedAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', mood: 'calm', happiness: 7, note: '早一点的记录' };
+  state.logs['exp-02'] = { completedAt: '2026-12-05T10:00:00Z', updatedAt: '2026-12-05T10:00:00Z', mood: 'calm', happiness: 10, note: '' };
+  state.logs['exp-03'] = { completedAt: '2026-12-03T10:00:00Z', updatedAt: '2026-12-03T10:00:00Z', mood: 'bright', happiness: 9, note: '最亮的一天' };
+  const oldest = filterNotes(state, { mood: 'all', q: '', sort: 'oldest' });
+  assert.deepEqual(oldest.map((item) => item.exp.id), ['exp-01', 'exp-03', 'exp-02']);
+  const happy = filterNotes(state, { mood: 'all', q: '', sort: 'happy' });
+  assert.equal(happy[0].exp.id, 'exp-02');
+  const noted = filterNotes(state, { mood: 'all', q: '', onlyWithNote: true });
+  assert.deepEqual(noted.map((item) => item.exp.id), ['exp-03', 'exp-01']);
+  const parsed = readJournalQuery('?mood=calm&sort=happy&noted=1');
+  assert.equal(parsed.mood, 'calm');
+  assert.equal(parsed.sort, 'happy');
+  assert.equal(parsed.onlyWithNote, true);
 });

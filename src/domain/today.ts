@@ -1,4 +1,4 @@
-import type { Experiment, LabState } from '../types';
+import type { Duration, Experiment, LabState } from '../types';
 import { localDateKey } from './format';
 import { drawExperiment, findExperiment } from './experiments';
 
@@ -12,7 +12,7 @@ export function currentToday(state: LabState, now = new Date()): { exp: Experime
 
 export function assignToday(
   state: LabState,
-  options: { excludeId?: string; now?: Date; random?: () => number } = {},
+  options: { excludeId?: string; duration?: Duration | 'all'; now?: Date; random?: () => number } = {},
 ): { exp: Experiment; replay: boolean } | null {
   const drawn = drawExperiment(state, options);
   if (!drawn) {

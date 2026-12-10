@@ -142,13 +142,17 @@ export function writeCatalogQuery(query: Required<CatalogQuery>): void {
 
 export function drawExperiment(
   state: LabState,
-  options: { excludeId?: string; random?: () => number } = {},
+  options: { excludeId?: string; duration?: Duration | 'all'; random?: () => number } = {},
 ): { exp: Experiment; replay: boolean } | null {
   const random = options.random ?? Math.random;
   const all = allExperiments(state);
-  const pending = all.filter((exp) => !state.logs[exp.id]);
+  const byDuration = options.duration && options.duration !== 'all'
+    ? all.filter((exp) => exp.duration === options.duration)
+    : all;
+  const scope = byDuration.length ? byDuration : all;
+  const pending = scope.filter((exp) => !state.logs[exp.id]);
   const replay = pending.length === 0;
-  let pool = replay ? all : pending;
+  let pool = replay ? scope : pending;
   if (options.excludeId && pool.length > 1) {
     const filtered = pool.filter((exp) => exp.id !== options.excludeId);
     if (filtered.length) pool = filtered;

@@ -70,6 +70,7 @@ function render(active: Experiment): void {
         <aside class="callout"><span>写手账时可以想</span><p>${escapeHtml(active.prompt)}</p></aside>
         <div class="row-actions">
           <button class="btn btn-secondary btn-sm" id="save-toggle" type="button" aria-pressed="${saved}">${saved ? '已在想做' : '先放进想做'}</button>
+          <button class="btn btn-secondary btn-sm" id="copy-experiment" type="button">复制给朋友</button>
           ${active.isCustom ? `<a class="btn btn-secondary btn-sm" href="${base}new.html?id=${encodeURIComponent(active.id)}">修改实验</a>` : ''}
         </div>
         <nav class="neighbors" aria-label="相邻实验">
@@ -161,6 +162,25 @@ function render(active: Experiment): void {
     button.textContent = next ? '已在想做' : '先放进想做';
     button.setAttribute('aria-pressed', String(next));
     toast(next ? '已放进想做。' : '已从想做拿开。', 'info');
+  });
+
+  document.getElementById('copy-experiment')?.addEventListener('click', async () => {
+    const lines = [
+      `【无用快乐实验 · ${specimenCode(active)}】`,
+      `${active.title}（${active.duration} · 无用指数 ${active.uselessness}/5）`,
+      '',
+      '步骤：',
+      ...active.steps.map((step, index) => `${index + 1}. ${step}`),
+      ...(active.why ? ['', `为什么要做：${active.why}`] : []),
+      '',
+      location.href,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      toast('已复制实验文案，发给朋友一起做吧。');
+    } catch {
+      toast('当前浏览器不支持自动复制。', 'error');
+    }
   });
 
   form.addEventListener('submit', (event) => {

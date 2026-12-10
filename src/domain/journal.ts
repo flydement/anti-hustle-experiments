@@ -3,37 +3,56 @@ import type { Experiment, LabState, LogEntry, MoodId } from '../types';
 import { formatDate, specimenCode } from './format';
 import { computeStats } from './stats';
 
+export type JournalSort = 'recent' | 'oldest' | 'happy';
+
 export interface JournalQuery {
   mood: MoodId | 'all';
   q: string;
+  sort?: JournalSort;
+  onlyWithNote?: boolean;
   page: number;
 }
 
-export function filterNotes(state: LabState, query: Pick<JournalQuery, 'mood' | 'q'>): Array<{ exp: Experiment; log: LogEntry }> {
+export function filterNotes(
+  state: LabState,
+  query: Pick<JournalQuery, 'mood' | 'q' | 'sort' | 'onlyWithNote'>,
+): Array<{ exp: Experiment; log: LogEntry }> {
   const keyword = query.q.trim().toLocaleLowerCase();
-  return computeStats(state).donePairs.filter(({ exp, log }) => {
+  const list = computeStats(state).donePairs.filter(({ exp, log }) => {
     if (query.mood !== 'all' && log.mood !== query.mood) return false;
+    if (query.onlyWithNote && !log.note.trim()) return false;
     if (!keyword) return true;
     const mood = MOOD_STAMPS.find((item) => item.id === log.mood);
     return [exp.title, log.note, specimenCode(exp), mood?.label || ''].join(' ').toLocaleLowerCase().includes(keyword);
   });
+  if (query.sort === 'oldest') {
+    list.sort((a, b) => Date.parse(a.log.completedAt) - Date.parse(b.log.completedAt));
+  } else if (query.sort === 'happy') {
+    list.sort((a, b) => b.log.happiness - a.log.happiness || Date.parse(b.log.completedAt) - Date.parse(a.log.completedAt));
+  }
+  return list;
 }
 
-export function readJournalQuery(search = window.location.search): JournalQuery {
+export function readJournalQuery(search = window.location.search): Required<JournalQuery> {
   const params = new URLSearchParams(search);
   const mood = params.get('mood');
+  const sort = params.get('sort');
   const page = Number(params.get('page'));
   return {
     mood: MOOD_STAMPS.some((item) => item.id === mood) ? mood as MoodId : 'all',
     q: params.get('q') || '',
+    sort: sort === 'oldest' || sort === 'happy' ? sort : 'recent',
+    onlyWithNote: params.get('noted') === '1',
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
 
-export function writeJournalQuery(query: JournalQuery): void {
+export function writeJournalQuery(query: Required<JournalQuery>): void {
   const params = new URLSearchParams();
   if (query.mood !== 'all') params.set('mood', query.mood);
   if (query.q.trim()) params.set('q', query.q.trim());
+  if (query.sort !== 'recent') params.set('sort', query.sort);
+  if (query.onlyWithNote) params.set('noted', '1');
   if (query.page > 1) params.set('page', String(query.page));
   const suffix = params.toString();
   history.replaceState(null, '', `${import.meta.env.BASE_URL}journal.html${suffix ? `?${suffix}` : ''}`);
