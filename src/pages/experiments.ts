@@ -19,8 +19,11 @@ const search = document.getElementById('search') as HTMLInputElement;
 const sort = document.getElementById('sort') as HTMLSelectElement;
 const empty = document.getElementById('empty-state') as HTMLElement;
 const reset = document.getElementById('reset-filters') as HTMLButtonElement;
+const luckyPick = document.getElementById('lucky-pick') as HTMLButtonElement;
+const base = import.meta.env.BASE_URL;
 let searchTimer = 0;
 let pageCount = 1;
+let lastFiltered = filterExperiments(state, query);
 search.value = query.q;
 sort.value = query.sort;
 document.getElementById('library-intro')!.textContent = `馆藏现有 ${CURATED_EXPERIMENTS.length} 件策展实验，外加你写的。一次看九件。`;
@@ -58,6 +61,7 @@ function syncControls(): void {
 function render(): void {
   syncControls();
   const filtered = filterExperiments(state, query);
+  lastFiltered = filtered;
   const page = paginate(filtered, query.page, CATALOG_PAGE_SIZE);
   query.page = page.page;
   pageCount = page.pages;
@@ -78,6 +82,7 @@ function render(): void {
     invite.hidden = true;
   }
   document.getElementById('results-count')!.textContent = page.total ? `第 ${page.start}–${page.end} 项，共 ${page.total} 项` : '没有匹配的实验';
+  luckyPick.hidden = page.total === 0;
   grid.innerHTML = page.items.map((exp) => experimentCard(exp, state)).join('');
   document.getElementById('pager-slot')!.innerHTML = pager(page.page, page.pages);
   grid.hidden = page.total === 0;
@@ -182,6 +187,15 @@ function clearFilters(): void {
   search.value = '';
   render();
 }
+
+luckyPick.addEventListener('click', () => {
+  if (!lastFiltered.length) return;
+  const pending = lastFiltered.filter((exp) => !state.logs[exp.id]);
+  const pool = pending.length ? pending : lastFiltered;
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  location.href = `${base}experiment.html?id=${encodeURIComponent(picked.id)}`;
+});
+
 reset.addEventListener('click', clearFilters);
 document.getElementById('empty-reset')!.addEventListener('click', clearFilters);
 render();

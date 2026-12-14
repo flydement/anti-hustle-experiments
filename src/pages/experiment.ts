@@ -2,6 +2,7 @@ import '../styles/main.css';
 import { CATEGORIES, MOOD_STAMPS } from '../data/experiments';
 import { findExperiment, isSaved, neighbors, removeCustomExperiment, setStepChecks, toggleSaved } from '../domain/experiments';
 import { escapeHtml, formatDate, specimenCode, stars } from '../domain/format';
+import { currentToday, pinToday } from '../domain/today';
 import { mountGentleTimer, type TimerHandle } from '../features/timer';
 import { saveState } from '../state/store';
 import { moodOptions } from '../ui/components';
@@ -53,6 +54,7 @@ function render(active: Experiment): void {
   const activeMood = log ? MOOD_STAMPS.find((mood) => mood.id === log.mood) : null;
   const checked = new Set(state.checks[active.id] ?? []);
   const saved = isSaved(state, active.id);
+  const isToday = currentToday(state)?.exp.id === active.id;
   const beside = neighbors(state, active.id);
   const stepPercent = active.steps.length ? Math.round((checked.size / active.steps.length) * 100) : 0;
   const sealStyle = activeMood ? ` style="--ink:${activeMood.color};--bg:${activeMood.bg}"` : '';
@@ -64,12 +66,13 @@ function render(active: Experiment): void {
         <div class="uselessness"><span>无用指数</span><span aria-hidden="true">${stars(active.uselessness)}</span><span>${active.uselessness} / 5</span></div>
         <ol class="steps" id="steps">${active.steps.map((step, index) => `<li class="${checked.has(index) ? 'is-checked' : ''}"><label><input type="checkbox" data-step="${index}" ${checked.has(index) ? 'checked' : ''} /><span>${escapeHtml(step)}</span></label></li>`).join('')}</ol>
         <div class="step-bar" aria-hidden="true"><span id="step-bar-fill" style="width:${stepPercent}%"></span></div>
-        <p class="step-progress" id="step-progress">已点过 ${checked.size} / ${active.steps.length} 步。不用做完也可以盖章。</p>
+        <div class="step-progress-row"><p class="step-progress" id="step-progress">已点过 ${checked.size} / ${active.steps.length} 步。不用做完也可以盖章。</p><button class="text-link" id="reset-steps" type="button" ${checked.size ? '' : 'hidden'}>清空勾选</button></div>
         <div id="timer-slot"></div>
         <aside class="callout"><span>为什么要做</span><p>${escapeHtml(active.why)}</p></aside>
         <aside class="callout"><span>写手账时可以想</span><p>${escapeHtml(active.prompt)}</p></aside>
         <div class="row-actions">
           <button class="btn btn-secondary btn-sm" id="save-toggle" type="button" aria-pressed="${saved}">${saved ? '已在想做' : '先放进想做'}</button>
+          <button class="btn btn-secondary btn-sm" id="pin-today" type="button" aria-pressed="${isToday}">${isToday ? '已是今日实验' : '设为今日实验'}</button>
           <button class="btn btn-secondary btn-sm" id="copy-experiment" type="button">复制给朋友</button>
           ${active.isCustom ? `<a class="btn btn-secondary btn-sm" href="${base}new.html?id=${encodeURIComponent(active.id)}">修改实验</a>` : ''}
         </div>
@@ -134,6 +137,8 @@ function render(active: Experiment): void {
     const nextPercent = active.steps.length ? Math.round((selected.size / active.steps.length) * 100) : 0;
     document.getElementById('step-bar-fill')!.style.width = `${nextPercent}%`;
     document.getElementById('step-progress')!.textContent = `已点过 ${selected.size} / ${active.steps.length} 步。不用做完也可以盖章。`;
+    const resetBtn = document.getElementById('reset-steps') as HTMLButtonElement | null;
+    if (resetBtn) resetBtn.hidden = selected.size === 0;
   };
 
   document.getElementById('steps')!.addEventListener('change', () => {
@@ -150,6 +155,20 @@ function render(active: Experiment): void {
     syncStepUi(indexes);
   });
 
+  document.getElementById('reset-steps')?.addEventListener('click', () => {
+    const previous = state.checks[active.id] ? [...state.checks[active.id]] : [];
+    if (!previous.length) return;
+    setStepChecks(state, active.id, []);
+    const result = saveState(state);
+    if (!result.ok) {
+      setStepChecks(state, active.id, previous);
+      toast(result.message, 'error');
+      return;
+    }
+    syncStepUi([]);
+    toast('已清空步骤勾选。', 'info');
+  });
+
   document.getElementById('save-toggle')!.addEventListener('click', () => {
     const next = toggleSaved(state, active.id);
     const result = saveState(state);
@@ -162,6 +181,25 @@ function render(active: Experiment): void {
     button.textContent = next ? '已在想做' : '先放进想做';
     button.setAttribute('aria-pressed', String(next));
     toast(next ? '已放进想做。' : '已从想做拿开。', 'info');
+  });
+
+  document.getElementById('pin-today')?.addEventListener('click', () => {
+    const button = document.getElementById('pin-today') as HTMLButtonElement;
+    if (currentToday(state)?.exp.id === active.id) {
+      toast('这件已经是今天的实验了。', 'info');
+      return;
+    }
+    const previous = state.todayPick;
+    pinToday(state, active.id);
+    const result = saveState(state);
+    if (!result.ok) {
+      state.todayPick = previous;
+      toast(result.message, 'error');
+      return;
+    }
+    button.textContent = '已是今日实验';
+    button.setAttribute('aria-pressed', 'true');
+    toast('已把这件放进「今日」。');
   });
 
   document.getElementById('copy-experiment')?.addEventListener('click', async () => {

@@ -19,13 +19,20 @@
         <figure class="page-banner"><img src="assets/slow-landscape.webp" width="1400" height="900" alt="树林、吊床与小路" /></figure>
         <section class="metric-grid" id="metric-grid" aria-label="统计概览"></section>
         <section class="panel" style="margin-top:18px">
-          <div class="panel-head"><h2 id="year-rhythm-title">今年的十二个月</h2><p>点击任意月份，直接翻开那一月的印章墙。</p></div>
+          <div class="panel-head year-rhythm-head">
+            <div><h2 id="year-rhythm-title">今年的十二个月</h2><p>点击任意月份，直接翻开那一月的印章墙。</p></div>
+            <div class="year-nav"><button class="btn btn-secondary btn-sm" id="year-prev" type="button" aria-label="上一年">←</button><button class="btn btn-secondary btn-sm" id="year-next" type="button" aria-label="下一年">→</button></div>
+          </div>
           <div class="year-rhythm" id="year-rhythm"></div>
         </section>
         <div class="report-grid">
           <section class="panel"><div class="panel-head"><h2>五种主题</h2><p>策展和自创都算在里面。</p></div><div id="category-chart"></div></section>
           <section class="panel"><div class="panel-head"><h2>心情印章</h2><p>哪一种最常出现。</p></div><div id="mood-chart"></div></section>
         </div>
+        <section class="panel" style="margin-top:18px">
+          <div class="panel-head"><h2>按时长分布</h2><p>看看哪种长度的小事最适合你的日常节奏。</p></div>
+          <div id="duration-chart"></div>
+        </section>
         <section class="panel" style="margin-top:18px">
           <div class="panel-head"><h2>最近三页</h2><p id="notes-count"></p></div>
           <div class="note-list" id="note-list"></div>

@@ -2,15 +2,16 @@ import '../styles/main.css';
 import { CATEGORIES, CURATED_EXPERIMENTS, MONTHS, MOOD_STAMPS } from '../data/experiments';
 import { allExperiments } from '../domain/experiments';
 import { escapeHtml, formatDate, formatMinutes, specimenCode } from '../domain/format';
-import { computeActivitySummary, computeStats } from '../domain/stats';
+import { computeActivitySummary, computeDurationBreakdown, computeStats, yearlyMonthlyCounts } from '../domain/stats';
 import { boot } from '../ui/boot';
 
 const loaded = boot();
 const state = loaded.state;
 const stats = computeStats(state);
 const now = new Date();
-const { year, month, monthCount, streak, longestStreak, weekCount, monthlyCounts } = computeActivitySummary(state, now);
+const { year: currentYear, month: currentMonth, monthCount, streak, longestStreak, weekCount } = computeActivitySummary(state, now);
 const base = import.meta.env.BASE_URL;
+let activeYear = currentYear;
 
 const streakSub = longestStreak > streak
   ? `最长 ${longestStreak} 天 · 累计 ${formatMinutes(stats.totalMinutes)}`
@@ -21,18 +22,34 @@ const streakSub = longestStreak > streak
 document.getElementById('metric-grid')!.innerHTML = [
   ['策展进度', `${stats.curatedDoneCount} / ${CURATED_EXPERIMENTS.length}`, stats.customDoneCount ? `另有 ${stats.customDoneCount} 件自创` : '每一次都算数'],
   ['平均快乐', stats.totalDone ? stats.avgHappiness.toFixed(1) : '—', '满分 10'],
-  ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${year}&month=${month}">打开本月日历 →</a>`],
+  ['本月印章', `${monthCount}`, `<a href="${base}stamps.html?year=${currentYear}&month=${currentMonth}">打开本月日历 →</a>`],
   ['连续天数', streak ? `${streak} 天` : '—', streakSub],
 ].map(([label, value, sub]) => `<div class="metric"><span>${label}</span><strong>${value}</strong><small>${sub}</small></div>`).join('');
 
-const maxMonth = Math.max(1, ...monthlyCounts);
-document.getElementById('year-rhythm-title')!.textContent = `${year} 年的十二个月`;
-document.getElementById('year-rhythm')!.innerHTML = MONTHS.map((item, index) => {
-  const count = monthlyCounts[index];
-  const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / maxMonth) * 4));
-  const isCurrent = item.id === month;
-  return `<a class="rhythm-cell level-${level}${isCurrent ? ' is-current' : ''}" href="${base}stamps.html?year=${year}&month=${item.id}" aria-label="${year}年${item.id}月，${count} 枚印章"><span>${item.name}</span><strong>${count}</strong></a>`;
-}).join('');
+function renderYearRhythm(targetYear: number): void {
+  const counts = yearlyMonthlyCounts(state, targetYear);
+  const totalInYear = counts.reduce((sum, count) => sum + count, 0);
+  const maxMonth = Math.max(1, ...counts);
+  document.getElementById('year-rhythm-title')!.textContent = `${targetYear} 年的十二个月${totalInYear ? `（共 ${totalInYear} 枚）` : ''}`;
+  document.getElementById('year-rhythm')!.innerHTML = MONTHS.map((item, index) => {
+    const count = counts[index];
+    const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / maxMonth) * 4));
+    const isCurrent = targetYear === currentYear && item.id === currentMonth;
+    return `<a class="rhythm-cell level-${level}${isCurrent ? ' is-current' : ''}" href="${base}stamps.html?year=${targetYear}&month=${item.id}" aria-label="${targetYear}年${item.id}月，${count} 枚印章"><span>${item.name}</span><strong>${count}</strong></a>`;
+  }).join('');
+  (document.getElementById('year-next') as HTMLButtonElement).disabled = targetYear >= currentYear + 1;
+}
+
+document.getElementById('year-prev')?.addEventListener('click', () => {
+  activeYear -= 1;
+  renderYearRhythm(activeYear);
+});
+document.getElementById('year-next')?.addEventListener('click', () => {
+  if (activeYear >= currentYear + 1) return;
+  activeYear += 1;
+  renderYearRhythm(activeYear);
+});
+renderYearRhythm(activeYear);
 
 document.getElementById('category-chart')!.innerHTML = Object.values(CATEGORIES).map((category) => {
   const items = allExperiments(state).filter((exp) => exp.category === category.id);
@@ -51,6 +68,11 @@ document.getElementById('mood-chart')!.innerHTML = stats.totalDone
       : `<div class="mood-bar-row" style="--mood-color:${mood.color}">${bar}</div>`;
   }).join('')
   : '<p class="muted">还没有心情印章。</p>';
+
+document.getElementById('duration-chart')!.innerHTML = computeDurationBreakdown(state).map(({ duration, done, total }) => {
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  return `<a class="mood-bar-row is-link" href="${base}experiments.html?duration=${encodeURIComponent(duration)}" style="--mood-color:var(--persimmon)"><span>${escapeHtml(duration)}</span><div class="mood-bar-track" role="img" aria-label="${duration} ${done} / ${total}"><div class="mood-bar-fill" style="width:${percent}%"></div></div><span>${done} / ${total}</span></a>`;
+}).join('');
 
 const recent = stats.donePairs.slice(0, 3);
 document.getElementById('notes-count')!.textContent = stats.totalDone ? `共 ${stats.totalDone} 条，这里只留最近三页。` : '完成一件事后，最近的三页会出现在这里。';

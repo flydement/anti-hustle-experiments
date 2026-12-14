@@ -17,9 +17,12 @@ let pending: LabState | null = null;
 
 function updateSummary(): void {
   const logs = Object.keys(state.logs).length;
+  const checkedExps = Object.keys(state.checks).length;
   let bytes = 0;
   try { bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size; } catch { /* Storage can be blocked. */ }
-  document.getElementById('storage-summary')!.textContent = `${logs} 枚印章 · ${state.customExperiments.length} 件自创 · ${state.savedIds.length} 件想做`;
+  const summaryParts = [`${logs} 枚印章`, `${state.customExperiments.length} 件自创`, `${state.savedIds.length} 件想做`];
+  if (checkedExps) summaryParts.push(`${checkedExps} 件步骤进度`);
+  document.getElementById('storage-summary')!.textContent = summaryParts.join(' · ');
   document.getElementById('storage-bytes')!.textContent = `大约 ${(bytes / 1024).toFixed(1)} KB，浏览器通常给这个站点约 5 MB`;
   document.getElementById('storage-fill')!.style.width = `${Math.min(100, (bytes / (5 * 1024 * 1024)) * 100)}%`;
   document.getElementById('storage-notice')!.innerHTML = activeWarning ? `<div class="notice notice-error">${escapeHtml(activeWarning)}</div>` : '';
@@ -83,6 +86,19 @@ document.getElementById('export-md')!.addEventListener('click', () => {
   const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
   downloadBlob(blob, `anti-hustle-journal-${localDateKey()}.md`);
   toast('Markdown 手账已导出。');
+});
+
+document.getElementById('copy-md')?.addEventListener('click', async () => {
+  if (!Object.keys(state.logs).length) {
+    toast('还没有盖过章的手账可以复制。', 'info');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(formatJournalMarkdown(state));
+    toast('Markdown 手账已复制到剪贴板。');
+  } catch {
+    toast('当前浏览器不支持自动复制，请点击导出文件。', 'error');
+  }
 });
 
 document.getElementById('choose-file')!.addEventListener('click', () => fileInput.click());

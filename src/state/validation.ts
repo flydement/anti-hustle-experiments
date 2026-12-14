@@ -1,5 +1,5 @@
 import { CATEGORIES, CURATED_EXPERIMENTS, DURATION_OPTIONS, MANIFESTOS, MOOD_STAMPS } from '../data/experiments';
-import type { BackupPayload, Experiment, LabState, LogEntry, MoodId, Preferences, TodayPick } from '../types';
+import type { BackupPayload, Experiment, LabState, LogEntry, MoodId, PosterAspect, PosterTheme, Preferences, TodayPick } from '../types';
 import { clamp } from '../domain/format';
 
 const moods = new Set(MOOD_STAMPS.map((mood) => mood.id));
@@ -47,11 +47,15 @@ export function normalizeCustom(value: unknown, index = 0): Experiment | null {
 export function normalizePrefs(value: unknown): Preferences {
   const source = isRecord(value) ? value : {};
   const index = Number(source.manifestoIndex);
+  const posterTheme: PosterTheme = source.posterTheme === 'lamp' || source.posterTheme === 'moss' ? source.posterTheme : 'paper';
+  const posterAspect: PosterAspect = source.posterAspect === 'square' ? 'square' : 'portrait';
   return {
     author: typeof source.author === 'string' ? source.author.slice(0, 20) : '无用快乐研究员',
     manifestoIndex: source.manifestoIndex === 'custom' ? 'custom' : Number.isInteger(index) && index >= 0 && index < MANIFESTOS.length ? index : 0,
     customManifesto: typeof source.customManifesto === 'string' ? source.customManifesto.slice(0, 48) : '',
     selectedNoteExpId: typeof source.selectedNoteExpId === 'string' ? source.selectedNoteExpId.slice(0, 120) : '',
+    posterTheme,
+    posterAspect,
   };
 }
 

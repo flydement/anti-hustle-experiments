@@ -72,6 +72,23 @@ export function removeCustomExperiment(state: LabState, id: string): void {
   if (state.prefs.selectedNoteExpId === id) state.prefs.selectedNoteExpId = '';
 }
 
+export function duplicateCustomExperiment(state: LabState, id: string, now = Date.now()): Experiment | null {
+  const source = state.customExperiments.find((item) => item.id === id);
+  if (!source) return null;
+  const maxIndex = state.customExperiments.reduce((max, item) => Math.max(max, item.customIndex || 0), 0);
+  const baseTitle = source.title.replace(/（副本）$/, '').slice(0, 36);
+  const copy: Experiment = {
+    ...source,
+    id: `custom-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    isCustom: true,
+    customIndex: maxIndex + 1,
+    title: `${baseTitle}（副本）`,
+    steps: [...source.steps],
+  };
+  state.customExperiments.push(copy);
+  return copy;
+}
+
 export function setStepChecks(state: LabState, id: string, indexes: number[]): void {
   const unique = [...new Set(indexes.filter((item) => Number.isInteger(item) && item >= 0))].sort((a, b) => a - b);
   if (unique.length) state.checks[id] = unique;

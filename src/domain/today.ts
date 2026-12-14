@@ -26,3 +26,19 @@ export function assignToday(
   };
   return drawn;
 }
+
+export function pinToday(
+  state: LabState,
+  experimentId: string,
+  now = new Date(),
+): { exp: Experiment; replay: boolean } | null {
+  const exp = findExperiment(state, experimentId);
+  if (!exp) return null;
+  const replay = Boolean(state.logs[exp.id]);
+  state.todayPick = {
+    date: localDateKey(now),
+    experimentId: exp.id,
+    replay,
+  };
+  return { exp, replay };
+}

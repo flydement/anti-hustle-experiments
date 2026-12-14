@@ -2,19 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CURATED_EXPERIMENTS } from '../src/data/experiments';
 import { currentStreak, daysInMonth, formatTimer, longestStreak, shiftMonth, specimenCode } from '../src/domain/format';
-import { drawExperiment, filterExperiments, readCatalogQuery, setStepChecks } from '../src/domain/experiments';
+import { drawExperiment, duplicateCustomExperiment, filterExperiments, readCatalogQuery, setStepChecks } from '../src/domain/experiments';
 import { filterNotes, formatJournalMarkdown, readJournalQuery } from '../src/domain/journal';
 import { paginate } from '../src/domain/paging';
-import { computeActivitySummary, computeStats } from '../src/domain/stats';
-import { assignToday, currentToday } from '../src/domain/today';
+import { computeActivitySummary, computeDurationBreakdown, computeStats, yearlyMonthlyCounts } from '../src/domain/stats';
+import { assignToday, currentToday, pinToday } from '../src/domain/today';
 import { applyBackup } from '../src/state/store';
-import { normalizeState, parseBackup } from '../src/state/validation';
+import { normalizePrefs, normalizeState, parseBackup } from '../src/state/validation';
 import type { LabState } from '../src/types';
 
 const empty = (): LabState => ({
   logs: {},
   customExperiments: [],
-  prefs: { author: '研究员', manifestoIndex: 0, customManifesto: '', selectedNoteExpId: '' },
+  prefs: { author: '研究员', manifestoIndex: 0, customManifesto: '', selectedNoteExpId: '', posterTheme: 'paper', posterAspect: 'portrait' },
   savedIds: [],
   checks: {},
   todayPick: null,
@@ -232,4 +232,52 @@ test('journal filtering supports sorting and onlyWithNote query params', () => {
   assert.equal(parsed.mood, 'calm');
   assert.equal(parsed.sort, 'happy');
   assert.equal(parsed.onlyWithNote, true);
+});
+
+test('duplicateCustomExperiment clones custom item with incremented index', () => {
+  const state = empty();
+  state.customExperiments.push({
+    id: 'custom-1',
+    isCustom: true,
+    customIndex: 2,
+    title: '阳台听雨',
+    category: 'slow',
+    duration: '15 分钟',
+    uselessness: 5,
+    steps: ['泡茶', '听雨'],
+    why: '放松',
+    prompt: '雨声像什么？',
+  });
+  const copy = duplicateCustomExperiment(state, 'custom-1', 12345);
+  assert.ok(copy);
+  assert.equal(state.customExperiments.length, 2);
+  assert.equal(copy.customIndex, 3);
+  assert.equal(copy.title, '阳台听雨（副本）');
+  assert.notEqual(copy.id, 'custom-1');
+  assert.deepEqual(copy.steps, ['泡茶', '听雨']);
+});
+
+test('pinToday, yearlyMonthlyCounts, computeDurationBreakdown and poster prefs work cleanly', () => {
+  const state = empty();
+  const now = new Date(2026, 11, 13, 19, 0, 0);
+  const pinned = pinToday(state, 'exp-05', now);
+  assert.equal(pinned?.exp.id, 'exp-05');
+  assert.equal(pinned?.replay, false);
+  assert.equal(currentToday(state, now)?.exp.id, 'exp-05');
+
+  state.logs['exp-01'] = { completedAt: '2025-03-10T10:00:00', updatedAt: '2025-03-10T10:00:00', mood: 'calm', happiness: 9, note: '' };
+  state.logs['exp-05'] = { completedAt: '2026-12-13T10:00:00', updatedAt: '2026-12-13T10:00:00', mood: 'bright', happiness: 8, note: '' };
+  assert.equal(yearlyMonthlyCounts(state, 2025)[2], 1);
+  assert.equal(yearlyMonthlyCounts(state, 2026)[11], 1);
+
+  const breakdown = computeDurationBreakdown(state);
+  assert.equal(breakdown.length, 4);
+  assert.equal(breakdown.reduce((sum, item) => sum + item.done, 0), 2);
+
+  const prefs = normalizePrefs({ posterTheme: 'moss', posterAspect: 'square' });
+  assert.equal(prefs.posterTheme, 'moss');
+  assert.equal(prefs.posterAspect, 'square');
+  const fallbackPrefs = normalizePrefs({ posterTheme: 'unknown', posterAspect: 'wide' });
+  assert.equal(fallbackPrefs.posterTheme, 'paper');
+  assert.equal(fallbackPrefs.posterAspect, 'portrait');
 });

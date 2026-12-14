@@ -1,5 +1,5 @@
-import { CURATED_EXPERIMENTS, MOOD_STAMPS } from '../data/experiments';
-import type { LabState, LabStats, MoodId } from '../types';
+import { CURATED_EXPERIMENTS, DURATION_OPTIONS, MOOD_STAMPS } from '../data/experiments';
+import type { Duration, LabState, LabStats, MoodId } from '../types';
 import { allExperiments, DURATION_MINUTES } from './experiments';
 import { currentStreak, localDateKey, longestStreak, pad } from './format';
 
@@ -11,6 +11,29 @@ export interface ActivitySummary {
   longestStreak: number;
   weekCount: number;
   monthlyCounts: number[];
+}
+
+export function yearlyMonthlyCounts(state: LabState, year: number): number[] {
+  const yearPrefix = `${year}-`;
+  const monthlyCounts = Array.from({ length: 12 }, () => 0);
+  for (const exp of allExperiments(state)) {
+    const log = state.logs[exp.id];
+    if (!log) continue;
+    const timestamp = Date.parse(log.completedAt);
+    if (Number.isNaN(timestamp)) continue;
+    const date = new Date(timestamp);
+    if (localDateKey(date).startsWith(yearPrefix)) monthlyCounts[date.getMonth()] += 1;
+  }
+  return monthlyCounts;
+}
+
+export function computeDurationBreakdown(state: LabState): Array<{ duration: Duration; done: number; total: number }> {
+  const experiments = allExperiments(state);
+  return DURATION_OPTIONS.map((duration) => {
+    const matching = experiments.filter((exp) => exp.duration === duration);
+    const done = matching.filter((exp) => state.logs[exp.id]).length;
+    return { duration, done, total: matching.length };
+  });
 }
 
 export function computeActivitySummary(state: LabState, now = new Date()): ActivitySummary {

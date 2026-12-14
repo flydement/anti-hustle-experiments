@@ -1,6 +1,8 @@
 export type CategoryId = 'sensory' | 'creation' | 'slow' | 'connection' | 'poetic';
 export type MoodId = 'relaxed' | 'giggle' | 'wonder' | 'calm' | 'healed' | 'daze' | 'bright' | 'tender' | 'settled' | 'idle';
 export type Duration = '5 分钟' | '15 分钟' | '半小时' | '随时';
+export type PosterTheme = 'paper' | 'lamp' | 'moss';
+export type PosterAspect = 'portrait' | 'square';
 
 export interface Category {
   id: CategoryId;
@@ -51,6 +53,8 @@ export interface Preferences {
   manifestoIndex: number | 'custom';
   customManifesto: string;
   selectedNoteExpId: string;
+  posterTheme: PosterTheme;
+  posterAspect: PosterAspect;
 }
 
 export interface TodayPick {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anti-hustle-lab-v4';
+const CACHE_NAME = 'anti-hustle-lab-v5';
 const BASE = '/anti-hustle-experiments/';
 const CORE_URLS = [
   BASE,

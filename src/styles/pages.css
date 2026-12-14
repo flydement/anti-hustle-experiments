@@ -113,3 +113,8 @@
 :root[data-theme='dark'] .today-art figcaption { background: rgba(23, 21, 19, 0.88); color: var(--ink); }
 :root[data-theme='dark'] .saved-seal { color: #1c1915; }
 :root[data-theme='dark'] .saved-seal span { color: #524b42; }
+.step-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.step-progress-row .step-progress { margin: 0; }
+.manifesto-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.year-rhythm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.year-nav { display: flex; gap: 6px; flex-shrink: 0; }

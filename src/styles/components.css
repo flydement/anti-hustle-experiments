@@ -208,3 +208,5 @@
 :root[data-theme='dark'] .tag.is-stamped { background: rgba(239, 116, 75, 0.2); }
 :root[data-theme='dark'] .panel.is-drop-active { background: #29221d; }
 :root[data-theme='dark'] .mood-option span { color: #1c1915; }
+.results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.studio-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 14px; }

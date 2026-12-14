@@ -19,9 +19,13 @@
           <div><span class="eyebrow">STUDIO</span><h1>工坊</h1><p id="studio-intro">只放你自己写的实验。一页八件，写和改在另一页完成。</p></div>
           <a class="btn btn-primary" href="new.html">写一个实验</a>
         </div>
+        <section class="studio-toolbar" id="studio-toolbar" aria-label="筛选自创实验" hidden>
+          <label class="search-box"><span class="sr-only">搜索自创实验</span><input class="input" id="studio-search" type="search" placeholder="搜索标题、步骤或时长" autocomplete="off" /><kbd class="kbd-hint" aria-hidden="true">/</kbd></label>
+          <div class="status-tabs" id="studio-status" role="group" aria-label="按状态筛选"><button type="button" data-studio-status="all" aria-pressed="true">全部</button><button type="button" data-studio-status="todo" aria-pressed="false">还没做</button><button type="button" data-studio-status="done" aria-pressed="false">已盖章</button></div>
+        </section>
         <section class="panel" id="studio-list" aria-label="自创实验"></section>
         <div id="pager-slot"></div>
-        <div class="empty-state" id="empty-state" hidden><h3>工坊还是空的</h3><p>一件很小、很没用、但你觉得可爱的事，就值得写下来。</p><a class="btn btn-primary" href="new.html">写第一个</a></div>
+        <div class="empty-state" id="empty-state" hidden><h3 id="studio-empty-title">工坊还是空的</h3><p id="studio-empty-copy">一件很小、很没用、但你觉得可爱的事，就值得写下来。</p><a class="btn btn-primary" id="studio-empty-cta" href="new.html">写第一个</a></div>
       </main>
       <footer class="site-footer" data-site-footer></footer>
     </div>

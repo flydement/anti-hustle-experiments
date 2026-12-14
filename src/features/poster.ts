@@ -1,9 +1,9 @@
 import { CATEGORIES, CURATED_EXPERIMENTS, MANIFESTOS, MONTHS, MOOD_STAMPS } from '../data/experiments';
 import { formatDate, formatMinutes, specimenCode } from '../domain/format';
 import { computeStats } from '../domain/stats';
-import type { LabState } from '../types';
+import type { LabState, PosterAspect, PosterTheme } from '../types';
 
-export type PosterTheme = 'paper' | 'lamp' | 'moss';
+export type { PosterAspect, PosterTheme };
 
 export interface PosterOptions {
   author: string;
@@ -11,6 +11,7 @@ export interface PosterOptions {
   manifestoIndex: number | 'custom';
   customManifesto: string;
   theme?: PosterTheme;
+  aspect?: PosterAspect;
 }
 
 const POSTER_PALETTES: Record<PosterTheme, {
@@ -120,6 +121,12 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
 }
 
 export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options: PosterOptions): void {
+  const aspect: PosterAspect = options.aspect === 'square' ? 'square' : 'portrait';
+  const targetW = 1080;
+  const targetH = aspect === 'square' ? 1080 : 1520;
+  if (canvas.width !== targetW) canvas.width = targetW;
+  if (canvas.height !== targetH) canvas.height = targetH;
+
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('当前浏览器不支持 Canvas 海报渲染');
   const palette = POSTER_PALETTES[options.theme || 'paper'] || POSTER_PALETTES.paper;
@@ -134,7 +141,8 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
   ctx.fillRect(0, 0, W, H);
   let seed = 4219;
   ctx.fillStyle = palette.grain;
-  for (let i = 0; i < 700; i += 1) {
+  const grainCount = aspect === 'square' ? 500 : 700;
+  for (let i = 0; i < grainCount; i += 1) {
     seed = (seed * 16807) % 2147483647;
     const x = seed % W;
     seed = (seed * 16807) % 2147483647;
@@ -198,65 +206,74 @@ export function renderPoster(canvas: HTMLCanvasElement, state: LabState, options
     if (index) { ctx.strokeStyle = palette.line; ctx.beginPath(); ctx.moveTo(X + colW * index, metricsY + 16); ctx.lineTo(X + colW * index, metricsY + 110); ctx.stroke(); }
   });
 
-  const gridY = metricsY + 162;
-  ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`; ctx.fillText('十二个月的印章', X, gridY);
-  const cellW = (innerW - 12 * 5) / 6;
-  const cellH = 92;
-  MONTHS.forEach((month, index) => {
-    const items = CURATED_EXPERIMENTS.filter((exp) => exp.month === month.id);
-    const done = items.filter((exp) => state.logs[exp.id]).length;
-    const x = X + (index % 6) * (cellW + 12);
-    const y = gridY + 42 + Math.floor(index / 6) * (cellH + 12);
-    ctx.fillStyle = done ? palette.litCell : palette.card;
-    ctx.fillRect(x, y, cellW, cellH);
-    ctx.strokeStyle = done ? palette.accent : palette.line;
-    ctx.lineWidth = done ? 2 : 1;
-    if (!done) ctx.setLineDash([4, 4]);
-    ctx.strokeRect(x, y, cellW, cellH);
-    ctx.setLineDash([]);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = palette.muted; ctx.font = `600 13px ${mono}`;
-    ctx.fillText(month.name, x + 10, y + 12);
-    ctx.fillStyle = palette.ink; ctx.font = `700 26px ${serif}`;
-    ctx.fillText(`${done}/${items.length}`, x + 10, y + 40);
-  });
+  let noteY: number;
+  let noteH: number;
+  if (aspect === 'portrait') {
+    const gridY = metricsY + 162;
+    ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`; ctx.fillText('十二个月的印章', X, gridY);
+    const cellW = (innerW - 12 * 5) / 6;
+    const cellH = 92;
+    MONTHS.forEach((month, index) => {
+      const items = CURATED_EXPERIMENTS.filter((exp) => exp.month === month.id);
+      const done = items.filter((exp) => state.logs[exp.id]).length;
+      const x = X + (index % 6) * (cellW + 12);
+      const y = gridY + 42 + Math.floor(index / 6) * (cellH + 12);
+      ctx.fillStyle = done ? palette.litCell : palette.card;
+      ctx.fillRect(x, y, cellW, cellH);
+      ctx.strokeStyle = done ? palette.accent : palette.line;
+      ctx.lineWidth = done ? 2 : 1;
+      if (!done) ctx.setLineDash([4, 4]);
+      ctx.strokeRect(x, y, cellW, cellH);
+      ctx.setLineDash([]);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillStyle = palette.muted; ctx.font = `600 13px ${mono}`;
+      ctx.fillText(month.name, x + 10, y + 12);
+      ctx.fillStyle = palette.ink; ctx.font = `700 26px ${serif}`;
+      ctx.fillText(`${done}/${items.length}`, x + 10, y + 40);
+    });
 
-  const typeY = gridY + 42 + 2 * cellH + 12 + 28;
-  ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`; ctx.fillText('五种类型', X, typeY);
-  Object.values(CATEGORIES).forEach((category, index) => {
-    const items = CURATED_EXPERIMENTS.filter((exp) => exp.category === category.id);
-    const done = items.filter((exp) => state.logs[exp.id]).length;
-    const y = typeY + 40 + index * 36;
-    const width = items.length ? (done / items.length) * (innerW - 150) : 0;
-    ctx.fillStyle = palette.muted; ctx.font = `500 14px ${sans}`; ctx.textAlign = 'left';
-    ctx.fillText(category.name, X, y);
-    ctx.fillStyle = palette.track; ctx.fillRect(X + 92, y + 2, innerW - 150, 12);
-    ctx.fillStyle = category.color; ctx.fillRect(X + 92, y + 2, width, 12);
-    ctx.fillStyle = palette.ink; ctx.fillText(`${done}/${items.length}`, X + innerW - 48, y);
-  });
+    const typeY = gridY + 42 + 2 * cellH + 12 + 28;
+    ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`; ctx.fillText('五种类型', X, typeY);
+    Object.values(CATEGORIES).forEach((category, index) => {
+      const items = CURATED_EXPERIMENTS.filter((exp) => exp.category === category.id);
+      const done = items.filter((exp) => state.logs[exp.id]).length;
+      const y = typeY + 40 + index * 36;
+      const width = items.length ? (done / items.length) * (innerW - 150) : 0;
+      ctx.fillStyle = palette.muted; ctx.font = `500 14px ${sans}`; ctx.textAlign = 'left';
+      ctx.fillText(category.name, X, y);
+      ctx.fillStyle = palette.track; ctx.fillRect(X + 92, y + 2, innerW - 150, 12);
+      ctx.fillStyle = category.color; ctx.fillRect(X + 92, y + 2, width, 12);
+      ctx.fillStyle = palette.ink; ctx.fillText(`${done}/${items.length}`, X + innerW - 48, y);
+    });
 
-  const noteY = typeY + 40 + 5 * 36 + 28;
-  const noteH = 250;
+    noteY = typeY + 40 + 5 * 36 + 28;
+    noteH = 250;
+  } else {
+    noteY = metricsY + 162;
+    noteH = 340;
+  }
+
   let featured = options.featuredNoteId ? stats.donePairs.find((pair) => pair.exp.id === options.featuredNoteId) : null;
   featured ||= stats.donePairs.find((pair) => pair.log.note) || stats.donePairs[0] || null;
   const accent = featured ? moodById.get(featured.log.mood)?.color || palette.accent : palette.accent;
   ctx.fillStyle = palette.card; ctx.fillRect(X, noteY, innerW, noteH);
   ctx.strokeStyle = palette.line; ctx.lineWidth = 1; ctx.strokeRect(X, noteY, innerW, noteH);
   ctx.fillStyle = accent; ctx.fillRect(X, noteY, 8, noteH);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 14px ${mono}`; ctx.fillText('FEATURED FIELD NOTE · 精选田野手账', X + 28, noteY + 20);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `600 14px ${mono}`; ctx.fillText('FEATURED FIELD NOTE · 精选田野手账', X + 28, noteY + 22);
   if (featured) {
-    ctx.fillStyle = palette.ink; ctx.font = `700 22px ${serif}`; ctx.fillText(truncateText(ctx, `${specimenCode(featured.exp)} · ${featured.exp.title}`, innerW - 58), X + 28, noteY + 52);
-    ctx.fillStyle = palette.softInk; ctx.font = `400 21px ${serif}`;
+    ctx.fillStyle = palette.ink; ctx.font = `700 24px ${serif}`; ctx.fillText(truncateText(ctx, `${specimenCode(featured.exp)} · ${featured.exp.title}`, innerW - 58), X + 28, noteY + 56);
+    ctx.fillStyle = palette.softInk; ctx.font = `400 22px ${serif}`;
     const quote = featured.log.note ? `“${featured.log.note}”` : `“今天认真完成了这件毫无 KPI 的小事，盖下一枚「${moodById.get(featured.log.mood)?.label}」印章。”`;
-    wrap(ctx, quote, innerW - 58, 4).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 98 + index * 32));
-    ctx.fillStyle = palette.subtle; ctx.font = `500 13px ${mono}`; ctx.fillText(`RECORDED ON ${formatDate(featured.log.completedAt)}`, X + 28, noteY + noteH - 30);
+    const maxLines = aspect === 'square' ? 6 : 4;
+    wrap(ctx, quote, innerW - 58, maxLines).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 104 + index * 34));
+    ctx.fillStyle = palette.subtle; ctx.font = `500 13px ${mono}`; ctx.fillText(`RECORDED ON ${formatDate(featured.log.completedAt)}`, X + 28, noteY + noteH - 32);
   } else {
-    ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`; ctx.fillText('第 0 天的空白田野手账', X + 28, noteY + 54);
-    ctx.fillStyle = palette.muted; ctx.font = `400 21px ${serif}`;
-    wrap(ctx, '完成第一个微实验后，你亲手写下的那一刻细节，会被郑重地印在这里。', innerW - 58, 3).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 102 + index * 34));
+    ctx.fillStyle = palette.ink; ctx.font = `700 24px ${serif}`; ctx.fillText('第 0 天的空白田野手账', X + 28, noteY + 58);
+    ctx.fillStyle = palette.muted; ctx.font = `400 22px ${serif}`;
+    wrap(ctx, '完成第一个微实验后，你亲手写下的那一刻细节，会被郑重地印在这里。', innerW - 58, 4).forEach((line, index) => ctx.fillText(line, X + 28, noteY + 108 + index * 36));
   }
 
-  const manifestoY = noteY + noteH + 30;
+  const manifestoY = noteY + noteH + (aspect === 'square' ? 36 : 30);
   const manifesto = options.manifestoIndex === 'custom' ? options.customManifesto || MANIFESTOS[0] : MANIFESTOS[options.manifestoIndex] || MANIFESTOS[0];
   ctx.fillStyle = palette.accent; ctx.font = `600 13px ${mono}`; ctx.fillText('ANTI-HUSTLE MANIFESTO · 反效率宣言', X, manifestoY);
   ctx.fillStyle = palette.ink; ctx.font = `700 23px ${serif}`;
